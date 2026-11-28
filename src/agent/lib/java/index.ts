@@ -5,31 +5,20 @@ import Java from "frida-java-bridge";
 export const JavaAvailable = Java && Java.available;
 
 export function javaUse(name: string): Java.Wrapper | null {
-    // XXX this is broken and needs to be rewritten
-    /*
-    const initialLoader = Java.classFactory.loader;
-    let res = null;
-    javaPerform(function () {
-        for (const kl of Java.enumerateClassLoadersSync()) {
-            try {
-                Java.classFactory.loader = kl;
-                res = Java.use(name);
-                break;
-            }
-            catch (e) {
-                // do nothing
-            }
-        }
-    });
-    Java.classFactory.loader = initialLoader;
-    return res;
-    */
-    let res = null;
     try {
-        res = Java.use(name);
+        return Java.use(name);
     } catch (err) {
     }
-    return res;
+    try {
+        for (const loader of Java.enumerateClassLoadersSync()) {
+            try {
+                return Java.ClassFactory.get(loader).use(name);
+            } catch (e) {
+            }
+        }
+    } catch (e) {
+    }
+    return null;
 }
 
 export function javaTraceExample(): void {
