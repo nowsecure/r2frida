@@ -273,9 +273,24 @@ const commandHandlers = {
     "dma-": [memory.removeAlloc, "free given heap pointer", "[addr]"],
     dp: [sys.getPid, "get process id"],
     dpw: [debug.threadWait, "wait until a new thread is created"],
-    dxc: [debug.dxCall, "call function with arguments", "[addr] [args..]"],
-    dxo: [darwin.callObjcMethod, "call objc function with args", "[sym] [id]"],
-    dxs: [debug.dxSyscall, "inject and execute a syscall", "[sysnum] [args..]"],
+    dxc: [
+        debug.dxCall,
+        "call function with arguments",
+        "[addr] [args..]",
+        utils.tokenizeArgs,
+    ],
+    dxo: [
+        darwin.callObjcMethod,
+        "call objc function with args",
+        "[sym] [id]",
+        utils.tokenizeArgs,
+    ],
+    dxs: [
+        debug.dxSyscall,
+        "inject and execute a syscall",
+        "[sysnum] [args..]",
+        utils.tokenizeArgs,
+    ],
     dpj: [sys.getPidJson, "print target process id in json"],
     dpt: [debug.listThreads, "display threads of the target process"],
     dptj: [debug.listThreadsJson, "list threads in json format"],
@@ -754,7 +769,12 @@ function perform(params: any): RequestReply | Promise<RequestReply> {
     if (isPromise(handler)) {
         throw new Error("The handler can't be a promise");
     }
-    const value = handler(args);
+    const tokenize = userHandler === undefined && Array.isArray(cmdHandler)
+        ? cmdHandler[3]
+        : undefined;
+    const value = handler(tokenize
+        ? tokenize(command.trimStart().slice(name.length))
+        : args);
     if (isPromise(value)) {
         return value.then((
             output: any,

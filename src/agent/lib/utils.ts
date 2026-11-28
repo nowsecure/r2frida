@@ -270,6 +270,38 @@ export function getPtr(p: any): NativePointer {
     return (res === null) ? ptr(0) : res;
 }
 
+export function tokenizeArgs(input: string): string[] {
+    const args: string[] = [];
+    let cursor = 0;
+    while (cursor < input.length) {
+        if (input[cursor].trim() === "") {
+            cursor++;
+            continue;
+        }
+
+        const start = cursor;
+        if (input[cursor] === '"') {
+            cursor++;
+            while (cursor < input.length && input[cursor] !== '"') {
+                cursor += input[cursor] === "\\" ? 2 : 1;
+            }
+            if (cursor >= input.length) {
+                throw new Error("Unterminated quoted argument");
+            }
+            cursor++;
+            if (cursor < input.length && input[cursor].trim() !== "") {
+                throw new Error("Expected whitespace after quoted argument");
+            }
+        } else {
+            while (cursor < input.length && input[cursor].trim() !== "") {
+                cursor++;
+            }
+        }
+        args.push(input.slice(start, cursor));
+    }
+    return args;
+}
+
 export function autoType(args: string[]) {
     const nfArgs = [];
     const nfArgsData = [];
@@ -279,7 +311,6 @@ export function autoType(args: string[]) {
             nfArgs.push("pointer");
             nfArgsData.push(ptr(args[i]));
         } else if (args[i][0] === '"') {
-            // string.. join args
             nfArgs.push("pointer");
             const str = args[i].substring(1, args[i].length - 1);
             const buf = Memory.allocUtf8String(str.replace(/\\n/g, "\n"));
