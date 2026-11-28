@@ -93,3 +93,21 @@ EXPECT=<<EOF
 0
 EOF
 RUN
+
+NAME=o pid:// after o file closes the file
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+f fd0=`:dd~?`
+:o /~?
+:o pid://`:dp`~?
+:o-~?
+?vi `:dd~?`-fd0
+EOF
+EXPECT=<<EOF
+1
+1
+1
+0
+EOF
+RUN
