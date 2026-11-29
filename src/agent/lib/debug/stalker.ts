@@ -375,7 +375,7 @@ function _mapBlockEvents(events: any, onInstruction: any, onBlock?: any) {
             result.push(onBlock(begin, end));
         }
         let cursor = begin;
-        while (cursor < end) {
+        while (cursor.compare(end) < 0) {
             const [instr, next] = disasm.tolerantInstructionParse(cursor);
             if (instr !== null) {
                 result.push(onInstruction(cursor));
