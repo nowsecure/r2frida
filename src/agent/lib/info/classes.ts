@@ -285,6 +285,10 @@ export function listClassesR2(args: string[]) {
         }
         return methods;
     }
+    if (!ObjCAvailable) {
+        // Java methods have no native address to flag
+        return "";
+    }
     const result: any = listClassesJson(args);
     return Object.keys(result)
         .map((methodName: string) => {
