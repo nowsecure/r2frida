@@ -296,12 +296,7 @@ export function listClassesR2(args: string[]) {
         })
         .join("\n") + "\n";
     function flagName(m: string) {
-        return "sym.objc." +
-            (className + "." + m)
-                .replace(":", "")
-                .replace(" ", "")
-                .replace("-", "")
-                .replace("+", "");
+        return "sym.objc." + className + "." + m.replace(/^[-+] /, "");
     }
 }
 
