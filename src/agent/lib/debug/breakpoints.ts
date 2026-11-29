@@ -429,9 +429,11 @@ function _breakpointSet(
     if (ptrAddr.equals(ptr("0"))) {
         return "Invalid pointer";
     }
+    // breakpoints and watchpoints share the same map key
     const existing = breakpoints.get(ptrAddr.toString());
-    if (existing && existing.kind !== "wp") {
-        return `Breakpoint at ${ptrAddr.toString()} already exists`;
+    if (existing) {
+        const what = existing.kind === "wp" ? "Watchpoint" : "Breakpoint";
+        return `${what} at ${ptrAddr.toString()} already exists`;
     }
     if (config.getBoolean("dbg.hwbp")) {
         const threads = _targetThreads();
@@ -480,8 +482,10 @@ function _watchpointSet(args: string[]): true | string {
     }
     const { address, size, condition } = spec;
     const ptrAddr = getPtr(address);
-    if (breakpoints.get(ptrAddr.toString())?.kind === "wp") {
-        return `Watchpoint at ${ptrAddr.toString()} already exists`;
+    const existing = breakpoints.get(ptrAddr.toString());
+    if (existing) {
+        const what = existing.kind === "wp" ? "Watchpoint" : "Breakpoint";
+        return `${what} at ${ptrAddr.toString()} already exists`;
     }
     const threads = _targetThreads();
     const wp = new Breakpoint("wp", _allocHwId(), threads, ptrAddr, {
