@@ -7,9 +7,19 @@ import {
 } from "../java/index.js";
 import { getPtr } from "../utils.js";
 
-// hooks installed by di and dif, keyed by address
-const replacedTargets = new Set<string>();
-const attachedListeners = new Map<string, InvocationListener>();
+// undo functions of the hooks installed by di and dif
+const hooks = new Map<string, () => void>();
+
+function _unhook(key: string): void {
+    hooks.get(key)?.();
+    hooks.delete(key);
+}
+
+// replace the previous hook of the same kind at the same address
+function _setHook(key: string, undo: () => void): void {
+    _unhook(key);
+    hooks.set(key, undo);
+}
 
 function interceptHelp(args: string[]): string {
     return "Usage: di[0,1,-1,s,v] [addr] : intercept function method and replace the return value.\n" +
@@ -122,8 +132,7 @@ function _interceptRet(target: any, value: any, retval?: NativePointer) {
     const funcPtr = getPtr(target);
     const ret = retval ?? _retPointer(value);
     const useCmd = config.getString("hook.usecmd");
-    Interceptor.revert(funcPtr);
-    replacedTargets.add(funcPtr.toString());
+    _setHook(`di ${funcPtr}`, () => Interceptor.revert(funcPtr));
     Interceptor.replace(
         funcPtr,
         new NativeCallback(
@@ -160,7 +169,6 @@ function _interceptFunRet(
     }
     const p = getPtr(target);
     const ret = retval ?? _retPointer(value);
-    attachedListeners.get(p.toString())?.detach();
     const listener = Interceptor.attach(p, {
         onLeave(retval) {
             traceEmit(
@@ -169,27 +177,22 @@ function _interceptFunRet(
             retval.replace(ret);
         },
     });
-    attachedListeners.set(p.toString(), listener);
+    _setHook(`dif ${p}`, () => listener.detach());
     return "";
 }
 
 export function interceptDetachAll(args: string[]) {
+    hooks.forEach((undo) => undo());
+    hooks.clear();
     Interceptor.detachAll();
-    attachedListeners.clear();
-    for (const target of replacedTargets) {
-        Interceptor.revert(ptr(target));
-    }
-    replacedTargets.clear();
     return "Reverted all hooks";
 }
 
 export function interceptRevert(args: string[]) {
     if (args.length > 0) {
         const p = getPtr(args[0]);
-        Interceptor.revert(p);
-        replacedTargets.delete(p.toString());
-        attachedListeners.get(p.toString())?.detach();
-        attachedListeners.delete(p.toString());
+        _unhook(`di ${p}`);
+        _unhook(`dif ${p}`);
         return `Reverted hooks at ${p.toString()}`;
     }
     return "Usage: dir [addr]";
