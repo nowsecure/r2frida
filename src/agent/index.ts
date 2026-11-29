@@ -485,19 +485,23 @@ const commandHandlers = {
     iSj: info.listSectionsJson,
     ias: [
         lookup.lookupSymbol,
-        "resolve symbol name in given address",
-        "[addr]",
+        "resolve the address of the given symbol name",
+        "[mod] [name]",
     ],
     "ias*": lookup.lookupSymbolR2,
     iasj: lookup.lookupSymbolJson,
-    isa: [lookup.lookupSymbol, "same as `ias` (addr2name)", "[addr]"],
+    isa: [
+        lookup.lookupSymbol,
+        "same as `ias` (name2addr)",
+        "[mod] [name]",
+    ],
     "isa*": lookup.lookupSymbolR2,
     isaj: lookup.lookupSymbolJson,
     // many symbols
     isam: [
         lookup.lookupSymbolMany,
-        "resolve multiple symbol names from many addresses",
-        "[addr ...]",
+        "resolve the addresses of many symbol names",
+        "[name ...]",
     ],
     isamj: lookup.lookupSymbolManyJson,
     "isam*": lookup.lookupSymbolManyR2,
