@@ -120,8 +120,10 @@ export function callObjcMethod(args: string[]): string {
                 )
             ) {
                 const retval = instancePointer[methodName](...t);
+                const isNullPointer = typeof retval?.isNull === "function" &&
+                    retval.isNull();
                 if (
-                    retval !== undefined && retval !== null && !retval.isNull()
+                    retval !== undefined && retval !== null && !isNullPointer
                 ) {
                     if (retval.class !== undefined) {
                         console.log((new ObjC.Object(retval)).toString());
