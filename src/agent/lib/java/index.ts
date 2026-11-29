@@ -38,8 +38,8 @@ export function javaTraceExample(): void {
         System.loadLibrary.implementation = function (library: string) {
             try {
                 log.traceEmit("System.loadLibrary " + library);
-                const Runtime = Java.use("Java.lang.Runtime");
-                const VMStack = Java.use("dalvik.lang.VMStack");
+                const Runtime = Java.use("java.lang.Runtime");
+                const VMStack = Java.use("dalvik.system.VMStack");
                 const loaded = Runtime.getRuntime().loadLibrary0(
                     VMStack.getCallingClassLoader(),
                     library,
