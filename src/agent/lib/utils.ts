@@ -201,7 +201,7 @@ export function getPtr(p: any): NativePointer {
                 targetAddress = kd.address;
             }
         }
-        return p;
+        return targetAddress;
     }
     if (p.startsWith("java:")) {
         return p;
