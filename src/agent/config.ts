@@ -257,11 +257,11 @@ function _configValidateBoolean(val: any): boolean {
 }
 
 function _isTrue(x: any): boolean {
-    return (x === true || x === 1 || x === "1" || (/(true)/i).test(x));
+    return (x === true || x === 1 || x === "1" || (/^true$/i).test(x));
 }
 
 function _isFalse(x: any): boolean {
-    return (x === false || x === 0 || x === "0" || (/(false)/i).test(x));
+    return (x === false || x === 0 || x === "0" || (/^false$/i).test(x));
 }
 
 function _configValidateSearchFrom(addr: string): boolean {

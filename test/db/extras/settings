@@ -69,3 +69,17 @@ true
 ?e true
 EOF
 RUN
+
+NAME=e rejects words that only contain true
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e hook.verbose=false
+:e hook.verbose=untrue
+:e hook.verbose
+EOF
+EXPECT=<<EOF
+Invalid value for hook.verbose
+false
+EOF
+RUN
