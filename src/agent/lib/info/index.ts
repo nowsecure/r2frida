@@ -329,7 +329,8 @@ export function listEntrypointSymbols(args: string[]): string {
     }
     const entries = symbols
         .map((symbol) => {
-            return "f entry." + symbol.name + " = " + symbol.address;
+            return "f entry." + sanitizeString(symbol.name) + " = " +
+                symbol.address;
         }).join("\n");
     return "fs+symbols\n" + entries + "\nfs-";
 }
