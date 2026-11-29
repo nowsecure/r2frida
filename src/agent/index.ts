@@ -925,7 +925,8 @@ r2frida.module = "";
 r2frida.puts = initializePuts();
 r2frida.cmd = (cmd: string) => {
     const res: any = perform({ command: cmd });
-    return res[0].value;
+    // async commands (like :i) resolve to their output
+    return isPromise(res) ? res.then((r: any) => r[0].value) : res[0].value;
 };
 (globalThis as any).dump = function (x: any) {
     console.log(JSON.stringify(x, null, 2));
