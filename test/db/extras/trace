@@ -74,3 +74,23 @@ EXPECT=<<EOF
 Cannot find a trace at getpid
 EOF
 RUN
+
+NAME=dtl and dtlq dump the trace logs
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:eval globalThis.tlCb=new NativeCallback(function(a){return a+1},"int",["int"]),globalThis.tlFn=new NativeFunction(globalThis.tlCb,"int",["int"]),""
+:dt `:eval globalThis.tlCb.toString()`
+:eval globalThis.tlFn(41),""
+:dtl~?args
+:e hook.output=json
+:eval globalThis.tlFn(41),""
+:dtlq~?undefined
+:dtl-*
+:dt-*
+EOF
+EXPECT=<<EOF
+1
+0
+EOF
+RUN

@@ -565,8 +565,27 @@ export function tracehook(address: NativePointer, args: string[]) {
     return fmtarg;
 }
 
+// trace logs are stored as emitted: json or plain text messages
+function _parseTraceLog(l: any): any {
+    if (typeof l !== "string") {
+        return l;
+    }
+    try {
+        const o = JSON.parse(l);
+        if (o !== null && typeof o === "object") {
+            return o;
+        }
+    } catch (e) {
+        // plain text message
+    }
+    return null;
+}
+
 export function traceLogDump() {
-    return log.logs.map(_tracelogToString).join("\n") + "\n";
+    return log.logs.map((l) => {
+        const o = _parseTraceLog(l);
+        return (o === null) ? l : _tracelogToString(o);
+    }).join("\n") + "\n";
 }
 
 export function traceLogDumpR2() {
@@ -590,14 +609,19 @@ export function traceLogDumpR2() {
 }
 
 export function traceLogDumpQuiet() {
-    return log.logs.map(({ address, timestamp }) =>
-        [
+    return log.logs.map((l) => {
+        const o = _parseTraceLog(l);
+        if (o === null) {
+            return l;
+        }
+        const { address, timestamp } = o;
+        return [
             address,
             timestamp,
             _traceCountFromAddress(address),
             _traceNameFromAddress(address),
-        ].join(" ")
-    )
+        ].join(" ");
+    })
         .join("\n") + "\n";
 }
 
@@ -823,7 +847,11 @@ function _hexdumpUntrusted(addr: NativePointer, len: number) {
 }
 
 function _tracelogToString(l: any) {
-    const line = [l.source, l.name || l.address, _objectToString(l.values)]
+    const line = [
+        l.source,
+        l.name || l.address,
+        _objectToString(l.values ?? {}),
+    ]
         .join("\t");
     const bt = (!l.backtrace) ? "" : l.backtrace.map((b: any) => {
         return ["", b.address, b.moduleName, b.name].join("\t");
