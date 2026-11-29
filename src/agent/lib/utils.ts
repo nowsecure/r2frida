@@ -13,18 +13,16 @@ export function symbolsFlagspace(flags: string[]): string {
     return flags.length === 0 ? "" : ["fs+symbols", ...flags, "fs-"].join("\n");
 }
 
+const flagSpecialChars = /[\^/\\`+\-${}~|*,;:"'#@&<> ()[\]!?%]/g;
+// eslint-disable-next-line no-control-regex
+const flagControlChars = /[\x00-\x1F\x7F]/g;
+
 export function sanitizeString(str: string): string {
-    if (str) {
-        const specialChars = "^/\\`+-${}~|*,;:\"'#@&<> ()[]!?%";
-        const nonspecial = str.split("").map((c) =>
-            specialChars.indexOf(c) === -1 ? c : "_"
-        ).join("");
-        // eslint-disable-next-line no-control-regex
-        return nonspecial.replace(/[\x00-\x1F\x7F]/g, "");
-    } else {
+    if (!str) {
         globalSymCounter++;
         return "noname." + globalSymCounter;
     }
+    return str.replace(flagSpecialChars, "_").replace(flagControlChars, "");
 }
 
 export function wrapStanza(name: string, stanza: any) {
