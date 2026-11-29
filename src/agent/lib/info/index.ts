@@ -453,7 +453,7 @@ export function listImportsR2(args: string[]) {
             const fn = sanitizeString(`reloc.${tm}${x.name}`); // _${x.index}`);
             flags.push(`f ${fn} = ${x.slot}`);
         }
-        if (stubAddress) {
+        if (!stubAddress.isNull()) {
             if (x.index > 0) {
                 const pltaddr = stubAddress.add(stubSize * (x.index - 1));
                 flags.push(
