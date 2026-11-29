@@ -283,55 +283,6 @@ export function listEntrypointSymbols(args: string[]): string {
     ];
     const symbols = new Array<Symbol>();
     if (Java.available) {
-        Java.perform(() => {
-            console.log(
-                "Enumerating app-specific entry-point methods and JNI symbols...",
-            );
-
-            // Get the application's package name
-            const currentPackage = Java.use("android.app.ActivityThread")
-                .currentApplication().getPackageName();
-            console.log(`Current package: ${currentPackage}`);
-
-            // Entry-point method patterns
-            const entryPoints = [
-                "onCreate(",
-                "onReceive(",
-                "onStart(",
-                "onResume(",
-                "onPause(",
-                "onDestroy(",
-            ];
-
-            // Enumerate loaded classes
-            const loadedClasses = Java.enumerateLoadedClassesSync();
-
-            loadedClasses.forEach((className: string) => {
-                // Filter classes by package name
-                if (className.startsWith(currentPackage)) {
-                    try {
-                        const clazz = Java.use(className);
-                        const methods = clazz.class.getDeclaredMethods();
-
-                        methods.forEach((method: any) => {
-                            const methodName = method.getName();
-                            if (
-                                entryPoints.some((entry) =>
-                                    methodName.includes(entry)
-                                )
-                            ) {
-                                symbols.push({
-                                    name: className + "." + methodName,
-                                    address: methodName,
-                                });
-                            }
-                        });
-                    } catch (error) {
-                        // console.error(`  [Error accessing class ${className}]: ${error}`);
-                    }
-                }
-            });
-        });
         Process.enumerateModules().forEach((mod) => {
             mod.enumerateExports().forEach((exp) => {
                 if (
