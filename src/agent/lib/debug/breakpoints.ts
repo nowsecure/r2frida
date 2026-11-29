@@ -434,17 +434,18 @@ function _breakpointSet(
         return `Breakpoint at ${ptrAddr.toString()} already exists`;
     }
     if (config.getBoolean("dbg.hwbp")) {
+        const threads = _targetThreads();
         const bp = new Breakpoint(
             "hw",
             _allocHwId(),
-            _targetThreads(),
+            threads,
             ptrAddr,
             {
                 temporary,
                 continueAfterHit,
             },
         );
-        bp.setBreakpoint();
+        _armHw(bp);
         breakpoints.set(bp.address.toString(), bp);
         return true;
     }
@@ -482,13 +483,24 @@ function _watchpointSet(args: string[]): true | string {
     if (breakpoints.get(ptrAddr.toString())?.kind === "wp") {
         return `Watchpoint at ${ptrAddr.toString()} already exists`;
     }
-    const wp = new Breakpoint("wp", _allocHwId(), _targetThreads(), ptrAddr, {
+    const threads = _targetThreads();
+    const wp = new Breakpoint("wp", _allocHwId(), threads, ptrAddr, {
         size,
         condition,
     });
-    wp.setBreakpoint();
+    _armHw(wp);
     breakpoints.set(wp.address.toString(), wp);
     return true;
+}
+
+// give the debug register slot back when it cannot be armed
+function _armHw(bp: Breakpoint): void {
+    try {
+        bp.setBreakpoint();
+    } catch (e) {
+        _freeHwId(bp.id);
+        throw e;
+    }
 }
 
 function _breakpointUnset(addrArg: string, cls: BpClass): true | string {
