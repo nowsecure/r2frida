@@ -1341,6 +1341,11 @@ static bool resolve2(RIOFrida *rf, RList *args, R2FridaLaunchOptions *lo, GCance
 			GError *error = NULL;
 			const char *devid = (R_STR_ISEMPTY (arg1))? NULL: arg1;
 			FridaDevice *device = get_device_manager (rf->device_manager, devid, cancellable, &error); // frida_device_manager_get_device_by_type_sync (device_manager, devid, 0, cancellable, &error);
+            if (!device) {
+				R_LOG_ERROR ("Cannot find peer%s%s", error? ": ": "", error? error->message: "");
+				g_clear_error (&error);
+				return false;
+			}
 			dumpApplications (rf, device);
 			g_object_unref (device);
 		}
