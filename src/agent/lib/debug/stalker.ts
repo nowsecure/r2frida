@@ -174,7 +174,7 @@ function _filterEvent(event: any): any {
 }
 
 function _initModules(config: any) {
-    inModules.splice(0, -1);
+    inModules.splice(0);
     switch (config.stalkin) {
         case "app": {
             const appModule = Process.mainModule;
