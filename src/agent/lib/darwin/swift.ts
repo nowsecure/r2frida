@@ -1,6 +1,6 @@
 import config from "../../config.js";
 import log from "../../log.js";
-import { getPtr } from "../utils.js";
+import { getPtr, sanitizeString } from "../utils.js";
 
 declare let Swift: any;
 
@@ -64,8 +64,9 @@ export function swiftTypesR2(args: string[]) {
                                 for (const f of m[e].$methods) {
                                     const name = f.type + "_" +
                                         (f.name ? f.name : f.address);
-                                    res += "f swift." + target + "." + e + "." +
-                                        name + " = " + f.address + "\n";
+                                    res += "f " + sanitizeString(
+                                        `swift.${target}.${e}.${name}`,
+                                    ) + " = " + f.address + "\n";
                                 }
                             }
                         }
