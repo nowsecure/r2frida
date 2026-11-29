@@ -5,6 +5,7 @@ import { r2frida } from "./plugin.js";
 let _r_core_new: any | null = null;
 let _r_core_cmd_str: any | null = null;
 let _r_core_free: any | null = null;
+let _free: any | null = null;
 // const _free = new NativeFunction(Module.getGlobalExportByName('free'), 'void', ['pointer']);
 // const _dlopen = new NativeFunction(Module.getGlobalExportByName('dlopen'), 'pointer', ['pointer', 'int']);
 
@@ -16,6 +17,7 @@ function r2nakedSymbols() {
     _r_core_new = sym("r_core_new", "pointer", []);
     _r_core_cmd_str = sym("r_core_cmd_str", "pointer", ["pointer", "pointer"]);
     _r_core_free = sym("r_core_free", "void", ["pointer"]);
+    _free = sym("free", "void", ["pointer"]);
 }
 
 export class R2PipeFridaNative {
@@ -30,7 +32,13 @@ export class R2PipeFridaNative {
         this.r2 = _r_core_new();
     }
     cmd(cmd: string) {
-        return _r_core_cmd_str(this.r2, Memory.allocUtf8String(cmd)).toString();
+        const res = _r_core_cmd_str(this.r2, Memory.allocUtf8String(cmd));
+        if (res.isNull()) {
+            return "";
+        }
+        const output = res.readUtf8String();
+        _free(res);
+        return output;
     }
     quit() {
         _r_core_free(this.r2);
