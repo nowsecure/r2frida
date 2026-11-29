@@ -346,9 +346,18 @@ function _getRangesToSearch(
     const last = ranges[ranges.length - 1];
     const from = fromAddress.isNull() ? first.address : fromAddress;
     const to = toAddress.isNull() ? last.address.add(last.size) : toAddress;
-    return ranges.filter((range: SearchRange) => {
-        return range.address.compare(from) >= 0 &&
-            range.address.add(range.size).compare(to) <= 0;
+    // clip the ranges to [from, to), mappings can grow while searching
+    return ranges.flatMap((range: SearchRange) => {
+        const end = range.address.add(range.size);
+        const start = range.address.compare(from) > 0 ? range.address : from;
+        const stop = end.compare(to) < 0 ? end : to;
+        if (start.compare(stop) >= 0) {
+            return [];
+        }
+        return [{
+            address: start,
+            size: uint64(stop.sub(start).toString()).toNumber(),
+        }];
     });
 }
 
