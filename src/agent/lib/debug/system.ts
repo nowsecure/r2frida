@@ -4,13 +4,13 @@ import sys from "../sys.js";
 import {
     autoType,
     byteArrayToHex,
-    getGlobalExportByName,
+    findGlobalExportByName,
     getPtr,
     padPointer,
 } from "../utils.js";
 
 export function runSystem(command: string): string | null {
-    const systemSymbol = getGlobalExportByName("system");
+    const systemSymbol = findGlobalExportByName("system");
     if (systemSymbol !== null) {
         const libcCommand = Memory.allocUtf8String(command);
         const libcSystem = new NativeFunction(systemSymbol, "int", ["pointer"]);
@@ -25,9 +25,9 @@ export function runSystemCommand(args: string[]): string | null {
 }
 
 export function runCommandAsString(command: string): string | null {
-    const popenSymbol = getGlobalExportByName("popen");
-    const fgetsSymbol = getGlobalExportByName("fgets");
-    const pcloseSymbol = getGlobalExportByName("pclose");
+    const popenSymbol = findGlobalExportByName("popen");
+    const fgetsSymbol = findGlobalExportByName("fgets");
+    const pcloseSymbol = findGlobalExportByName("pclose");
 
     if (popenSymbol !== null && fgetsSymbol !== null && pcloseSymbol !== null) {
         const popen = new NativeFunction(popenSymbol, "pointer", [
