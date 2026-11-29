@@ -413,7 +413,7 @@ export function dumpRegisterArena(args: string[]): string {
 
 export function nameFromAddress(address: NativePointer): string | null {
     const at = DebugSymbol.fromAddress(address);
-    if (at) {
+    if (at.name !== null) {
         return at.name;
     }
     const module = Process.findModuleByAddress(address);
