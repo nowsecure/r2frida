@@ -596,7 +596,6 @@ export function traceLogDumpJson() {
 
 export function traceLogClear(args: string[]) {
     // TODO: clear one trace instead of all
-    console.error("ARGS", JSON.stringify(args));
     return traceLogClearAll();
 }
 
