@@ -92,7 +92,6 @@ export function traceFormat(args: any) {
     const traceOnEnter = format.indexOf("^") !== -1;
     const traceBacktrace = format.indexOf("+") !== -1;
     const useCmd = config.getString("hook.usecmd");
-    const useTimestamp = config.getBoolean("hook.time");
     const currentModule = getModuleByAddress(ptr(address));
     const listener = Interceptor.attach(ptr(address), {
         onEnter(this: any, args: any): void {
@@ -125,12 +124,7 @@ export function traceFormat(args: any) {
                         DebugSymbol.fromAddress,
                     );
                 }
-                if (config.getString("hook.output") === "json") {
-                    log.traceEmit(JSON.stringify(traceMessage));
-                } else {
-                    const tss = useTimestamp
-                        ? `[${traceMessage.timestamp}]`
-                        : "";
+                _emitTrace(traceMessage, (tss) => {
                     let msg = `[dtf onEnter]${tss} ${name}@${address} - args: ${
                         this.myArgs.join(", ")
                     }`;
@@ -144,8 +138,8 @@ export function traceFormat(args: any) {
                     for (let i = 0; i < this.myDumps.length; i++) {
                         msg += `\ndump:${i + 1}\n${this.myDumps[i]}`;
                     }
-                    log.traceEmit(msg);
-                }
+                    return msg;
+                });
                 if (useCmd.length > 0) {
                     console.log("[r2cmd]" + useCmd);
                 }
@@ -170,12 +164,7 @@ export function traceFormat(args: any) {
                         DebugSymbol.fromAddress,
                     );
                 }
-                if (config.getString("hook.output") === "json") {
-                    log.traceEmit(JSON.stringify(traceMessage));
-                } else {
-                    const tss = useTimestamp
-                        ? `[${traceMessage.timestamp}]`
-                        : "";
+                _emitTrace(traceMessage, (tss) => {
                     let msg = `[dtf onLeave]${tss} ${name}@${address} - args: ${
                         this.myArgs.join(", ")
                     }. Retval: ${fmtRet}`;
@@ -186,8 +175,8 @@ export function traceFormat(args: any) {
                     for (let i = 0; i < this.myDumps.length; i++) {
                         msg += `\ndump:${i + 1}\n${this.myDumps[i]}`;
                     }
-                    log.traceEmit(msg);
-                }
+                    return msg;
+                });
                 if (useCmd.length > 0) {
                     console.log("[r2cmd]" + useCmd);
                 }
@@ -244,16 +233,12 @@ export function traceHere() {
                 DebugSymbol.fromAddress(b).toString()
             ),
         };
-        if (config.getString("hook.output") === "json") {
-            log.traceEmit(JSON.stringify(traceMessage));
-        } else {
-            const useTimestamp = config.getBoolean("hook.time");
-            const tss = useTimestamp ? `[${traceMessage.timestamp}]` : "";
-            log.traceEmit(
+        _emitTrace(
+            traceMessage,
+            (tss) =>
                 `[dt.]${tss} ${at} ${name}\n\t` +
-                    traceMessage.backtrace.join("\n\t"),
-            );
-        }
+                traceMessage.backtrace.join("\n\t"),
+        );
     });
     traceListeners.push(traceListener);
     return "";
@@ -341,7 +326,6 @@ export function traceRegs(args: string[]) {
     //const context: any;
     const registers = args.slice(1);
     const currentModule = getModuleByAddress(address);
-    const useTimestamp = config.getBoolean("hook.time");
     const listener = Interceptor.attach(address, {
         onEnter() {
             const context: CpuContext = this.context;
@@ -381,9 +365,7 @@ export function traceRegs(args: string[]) {
                     DebugSymbol.fromAddress,
                 );
             }
-            if (config.getString("hook.output") === "json") {
-                log.traceEmit(JSON.stringify(traceMessage));
-            } else {
+            _emitTrace(traceMessage, () => {
                 let msg =
                     `[dtr][${traceMessage.timestamp}] ${address} - registers: ${
                         JSON.stringify(regState)
@@ -391,8 +373,8 @@ export function traceRegs(args: string[]) {
                 if (config.getBoolean("hook.backtrace")) {
                     msg += ` backtrace: ${traceMessage.backtrace.toString()}`;
                 }
-                log.traceEmit(msg);
-            }
+                return msg;
+            });
         },
         onLeave() {
             const context: CpuContext = this.context;
@@ -433,18 +415,15 @@ export function traceRegs(args: string[]) {
                     DebugSymbol.fromAddress,
                 );
             }
-            if (config.getString("hook.output") === "json") {
-                log.traceEmit(JSON.stringify(traceMessage));
-            } else {
-                const tss = useTimestamp ? `[${traceMessage.timestamp}]` : "";
+            _emitTrace(traceMessage, (tss) => {
                 let msg = `[dtr](onLeave)${tss} ${address} - registers: ${
                     JSON.stringify(regState)
                 }`;
                 if (config.getBoolean("hook.backtrace")) {
                     msg += ` backtrace: ${traceMessage.backtrace.toString()}`;
                 }
-                log.traceEmit(msg);
-            }
+                return msg;
+            });
         },
     });
     const traceListener = {
@@ -510,15 +489,10 @@ export function traceReal(name: string, addressString?: string) {
             values: values,
         };
         traceListener.hits++;
-        if (config.getString("hook.output") === "json") {
-            log.traceEmit(JSON.stringify(traceMessage));
-        } else {
-            const useTimestamp = config.getBoolean("hook.time");
-            const tss = useTimestamp ? `[${traceMessage.timestamp}]` : "";
-            log.traceEmit(
-                `[dt]${tss} ${address} - args: ${JSON.stringify(values)}`,
-            );
-        }
+        _emitTrace(
+            traceMessage,
+            (tss) => `[dt]${tss} ${address} - args: ${JSON.stringify(values)}`,
+        );
     });
     const traceListener = {
         source: "dt",
@@ -573,6 +547,16 @@ export function tracehook(address: NativePointer, args: string[]) {
         }
     }
     return fmtarg;
+}
+
+// emit the trace message as json or as the given text line
+function _emitTrace(message: any, text: (tss: string) => string): void {
+    if (config.getString("hook.output") === "json") {
+        log.traceEmit(JSON.stringify(message));
+        return;
+    }
+    const tss = config.getBoolean("hook.time") ? `[${message.timestamp}]` : "";
+    log.traceEmit(text(tss));
 }
 
 // trace logs are stored as emitted: json or plain text messages
