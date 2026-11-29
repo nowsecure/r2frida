@@ -50,3 +50,20 @@ EXPECT=<<EOF
 1
 EOF
 RUN
+
+NAME=string search names its flags like the other searches
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e search.quiet=true
+:eval globalThis.tsZfBuffer=Memory.alloc(2*Process.pageSize),globalThis.tsZfBuffer.writeByteArray(new Uint8Array(2*Process.pageSize)),globalThis.tsZfBuffer.add(16).writeUtf8String("TS_ZF_STRING_RESULT"),globalThis.tsZfRange=Process.getRangeByAddress(globalThis.tsZfBuffer),""
+s `:eval parseInt(globalThis.tsZfBuffer.toString(),16)`
+:e search.in=current
+:e search.from=`:eval parseInt(globalThis.tsZfRange.base.toString(),16)`
+:e search.to=`:eval parseInt(globalThis.tsZfRange.base.add(globalThis.tsZfRange.size).toString(),16)`
+:/z~TS_ZF_STRING_RESULT[1]
+EOF
+EXPECT=<<EOF
+hit0_0
+EOF
+RUN

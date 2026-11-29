@@ -156,7 +156,7 @@ export function searchStringsJson(args: string): SearchHit[] {
     const kwidx = config.getNumber("search.kwidx");
     const align = config.getNumber("search.align");
     const blockSize = 4096;
-    const count = 0;
+    let count = 0;
     for (const range of ranges) {
         if (range.size === 0) {
             continue;
@@ -184,6 +184,8 @@ export function searchStringsJson(args: string): SearchHit[] {
                     return;
                 }
             }
+            hit.flag = `${prefix}${kwidx}_${count}`;
+            count++;
             r2.hostCmd(
                 `fs+search; f ${hit.flag} ${hit.size} ${
                     hexPtr(hit.address)
