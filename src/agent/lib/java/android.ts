@@ -14,24 +14,26 @@ export function uiAlert(args: string[]) {
         const DialogInterfaceOnClickListener = Java.use(
             "android.content.DialogInterface$OnClickListener",
         );
-        Java.use("android.app.Activity").onCreate.overload("android.os.Bundle")
-            .implementation = function (savedInstanceState: any) {
-                // Get Main Activity
-                const application = ActivityThread.currentApplication();
-                const launcherIntent = application.getPackageManager()
-                    .getLaunchIntentForPackage(application.getPackageName());
-                const launchActivityInfo = launcherIntent.resolveActivityInfo(
-                    application.getPackageManager(),
-                    0,
-                );
-                // Alert Will Only Execute On Main Package Activity Creation
-                if (
-                    launchActivityInfo.name.value ===
-                        this.getComponentName().getClassName()
-                ) {
-                    const alert = AlertDialogBuilder.$new(this);
-                    alert.setMessage(title + message); // "What you want to do now?");
-                    /*
+        const onCreate = Java.use("android.app.Activity").onCreate.overload(
+            "android.os.Bundle",
+        );
+        onCreate.implementation = function (savedInstanceState: any) {
+            // Get Main Activity
+            const application = ActivityThread.currentApplication();
+            const launcherIntent = application.getPackageManager()
+                .getLaunchIntentForPackage(application.getPackageName());
+            const launchActivityInfo = launcherIntent.resolveActivityInfo(
+                application.getPackageManager(),
+                0,
+            );
+            // Alert Will Only Execute On Main Package Activity Creation
+            if (
+                launchActivityInfo.name.value ===
+                    this.getComponentName().getClassName()
+            ) {
+                const alert = AlertDialogBuilder.$new(this);
+                alert.setMessage(title + message); // "What you want to do now?");
+                /*
                 alert.setPositiveButton("Dismiss", Java.registerClass({
                   name: 'il.co.realgame.OnClickListenerPositive',
                   implements: [DialogInterfaceOnClickListener],
@@ -60,14 +62,15 @@ export function uiAlert(args: string[]) {
                   }
                 }).$new());
                 */
-                    // Create Alert
-                    alert.create().show();
-                }
-                return this.onCreate.overload("android.os.Bundle").call(
-                    this,
-                    savedInstanceState,
-                );
-            };
+                // Create Alert
+                alert.create().show();
+                onCreate.implementation = null;
+            }
+            return this.onCreate.overload("android.os.Bundle").call(
+                this,
+                savedInstanceState,
+            );
+        };
     });
 }
 
