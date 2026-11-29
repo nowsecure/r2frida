@@ -73,6 +73,7 @@ export function uiAlert(args: string[]) {
             );
         };
     });
+    return "alert will show on the next activity creation";
 }
 
 export function getPackageName(): string {
