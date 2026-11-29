@@ -32,7 +32,8 @@ export function uiAlert(args: string[]) {
                     this.getComponentName().getClassName()
             ) {
                 const alert = AlertDialogBuilder.$new(this);
-                alert.setMessage(title + message); // "What you want to do now?");
+                alert.setTitle(title);
+                alert.setMessage(message); // "What you want to do now?");
                 /*
                 alert.setPositiveButton("Dismiss", Java.registerClass({
                   name: 'il.co.realgame.OnClickListenerPositive',
