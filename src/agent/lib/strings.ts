@@ -23,6 +23,21 @@ export default function parseStrings(data: any, options: any) {
     let str = "";
     let off = 0;
     let cur = 0;
+    function flush() {
+        if (str.length > opt.minLength && str.length < opt.maxLength) {
+            let valid = true;
+            if (opt.filter && !isValidString(str)) {
+                valid = false;
+            }
+            if (opt.urls && !isValidURL(str)) {
+                valid = false;
+            }
+            if (valid) {
+                strs.push({ base: opt.base.add(cur), text: str });
+            }
+        }
+        str = "";
+    }
     data.forEach((ch: number) => {
         if (isPrintable(ch)) {
             if (str === "") {
@@ -30,22 +45,11 @@ export default function parseStrings(data: any, options: any) {
             }
             str += String.fromCharCode(ch);
         } else {
-            if (str.length > opt.minLength && str.length < opt.maxLength) {
-                let valid = true;
-                if (opt.filter && !isValidString(str)) {
-                    valid = false;
-                }
-                if (opt.urls && !isValidURL(str)) {
-                    valid = false;
-                }
-                if (valid) {
-                    strs.push({ base: opt.base.add(cur), text: str });
-                }
-            }
-            str = "";
+            flush();
         }
         off++;
     });
+    flush();
     return strs;
 }
 
