@@ -216,7 +216,7 @@ export function dumpRegistersEsil(args: string[]): string {
     }
     const [tid] = args;
     const context = tid
-        ? threads.filter((th) => th.id === +tid)
+        ? threads.find((th) => th.id === +tid)?.context
         : threads[0].context;
     if (!context) {
         return "";
@@ -246,7 +246,7 @@ export function dumpRegistersR2(args: string[]): string {
     }
     const [tid] = args;
     const context = tid
-        ? threads.filter((th) => th.id === +tid)
+        ? threads.find((th) => th.id === +tid)?.context
         : threads[0].context;
     if (!context) {
         return "";

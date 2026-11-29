@@ -1,0 +1,13 @@
+
+NAME=dr* and dre with a thread id
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:dr* `:dpt~[0]~:0`~:0[0]
+:dre `:dpt~[0]~:0`~?,:=
+EOF
+EXPECT=<<EOF
+ar
+1
+EOF
+RUN
