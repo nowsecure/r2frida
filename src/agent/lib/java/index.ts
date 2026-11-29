@@ -90,9 +90,6 @@ export function listJavaClassesJsonSync(args: string[]): string[] | null {
             }
             // methods = Object.keys(obj).map(x => x + ':' + obj[x] );
         });
-        while (methods === null) {
-            setTimeout(() => {/* wait here */}, 0);
-        }
         return methods;
     }
     let classes = null;
