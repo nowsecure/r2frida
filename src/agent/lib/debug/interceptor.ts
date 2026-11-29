@@ -140,6 +140,7 @@ function _interceptRet(target: any, value: any, retval?: NativePointer) {
             ["pointer"],
         ),
     );
+    return "";
 }
 
 function _interceptFunRet(
@@ -169,6 +170,7 @@ function _interceptFunRet(
         },
     });
     attachedListeners.set(p.toString(), listener);
+    return "";
 }
 
 export function interceptDetachAll(args: string[]) {
@@ -178,7 +180,7 @@ export function interceptDetachAll(args: string[]) {
         Interceptor.revert(ptr(target));
     }
     replacedTargets.clear();
-    console.log(`Reverted all hooks`);
+    return "Reverted all hooks";
 }
 
 export function interceptRevert(args: string[]) {
@@ -188,8 +190,9 @@ export function interceptRevert(args: string[]) {
         replacedTargets.delete(p.toString());
         attachedListeners.get(p.toString())?.detach();
         attachedListeners.delete(p.toString());
-        console.log(`Reverted hooks at ${p.toString()}`);
+        return `Reverted hooks at ${p.toString()}`;
     }
+    return "Usage: dir [addr]";
 }
 
 export default {

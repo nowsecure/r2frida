@@ -40,13 +40,10 @@ f dicb=`:eval globalThis.diCb.toString()`
 :di-*~?Reverted
 EOF
 EXPECT=<<EOF
-undefined
 1
 1
-undefined
 0
 1
-undefined
 hello
 1
 EOF
@@ -58,7 +55,7 @@ TIMEOUT=30
 CMDS=<<EOF
 :eval globalThis.difCb=new NativeCallback(function(a){return a},"pointer",["pointer"]),globalThis.difFn=new NativeFunction(globalThis.difCb,"pointer",["pointer"]),""
 f difcb=`:eval globalThis.difCb.toString()`
-:difs `?v difcb` hello~!undefined
+:difs `?v difcb` hello
 :eval globalThis.difFn(ptr(41)).readUtf8String()
 :di-*~?Reverted
 EOF
@@ -74,20 +71,18 @@ TIMEOUT=30
 CMDS=<<EOF
 :eval globalThis.rhCb=new NativeCallback(function(a){return a},"pointer",["pointer"]),globalThis.rhFn=new NativeFunction(globalThis.rhCb,"pointer",["pointer"]),""
 f rhcb=`:eval globalThis.rhCb.toString()`
-:di0 `?v rhcb`~!undefined
-:di1 `?v rhcb`~!undefined
+:di0 `?v rhcb`
+:di1 `?v rhcb`
 :eval globalThis.rhFn(ptr(41)).toInt32()
 :dir `?v rhcb`~!Reverted
-:dif0 `?v rhcb`~!undefined
-:dif1 `?v rhcb`~!undefined
+:dif0 `?v rhcb`
+:dif1 `?v rhcb`
 :eval globalThis.rhFn(ptr(41)).toInt32()
 :di-*~!Reverted
 EOF
 EXPECT=<<EOF
 1
-undefined
 1
-undefined
 EOF
 RUN
 
@@ -97,17 +92,15 @@ TIMEOUT=30
 CMDS=<<EOF
 :eval globalThis.rvCb=new NativeCallback(function(a){return a},"pointer",["pointer"]),globalThis.rvFn=new NativeFunction(globalThis.rvCb,"pointer",["pointer"]),""
 f rvcb=`:eval globalThis.rvCb.toString()`
-:di0 `?v rvcb`~!undefined
+:di0 `?v rvcb`
 :di-*~!Reverted
 :eval globalThis.rvFn(ptr(41)).toInt32()
-:dif0 `?v rvcb`~!undefined
+:dif0 `?v rvcb`
 :dir `?v rvcb`~!Reverted
 :eval globalThis.rvFn(ptr(41)).toInt32()
 EOF
 EXPECT=<<EOF
-undefined
 41
-undefined
 41
 EOF
 RUN
