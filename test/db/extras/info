@@ -43,3 +43,16 @@ EXPECT=<<EOF
 0
 EOF
 RUN
+
+NAME=isam* skips missing symbols
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:isam* r2f_missing_symbol getpid~r2f_missing_symbol?
+:isam* r2f_missing_symbol getpid~sym.getpid?
+EOF
+EXPECT=<<EOF
+0
+1
+EOF
+RUN

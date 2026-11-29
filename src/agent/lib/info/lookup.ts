@@ -131,7 +131,10 @@ export function lookupSymbolR2(args: string[]) {
 export function lookupSymbolManyJson(args: string[]) {
     const res = [];
     for (const arg of args) {
-        res.push({ name: arg, address: lookupSymbol([arg]) });
+        const sym = lookupSymbolJson([arg])[0];
+        if (sym !== undefined) {
+            res.push({ name: arg, address: sym.address });
+        }
     }
     return res;
 }
