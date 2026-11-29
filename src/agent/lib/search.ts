@@ -252,10 +252,19 @@ export function searchValueImpl(width: number, args: string[]): string {
 }
 
 function _searchValueJson(width: number, args: string[]): SearchHit[] {
-    const pattern = args.join("").slice(0, width * 2);
-    //const bigEndian = config.getBoolean('search.bigendian');
-    // TODO - refactor renderEndian
-    //const bytes = renderEndian(pattern, bigEndian, width);
+    let value: NativePointer;
+    try {
+        value = ptr(args.join(""));
+    } catch (e) {
+        console.error("Invalid value");
+        return [];
+    }
+    // little endian, as documented in the /v help
+    let pattern = "";
+    for (let i = 0; i < width; i++) {
+        const byte = value.shr(i * 8).and(0xff).toInt32();
+        pattern += (byte < 16 ? "0" : "") + byte.toString(16);
+    }
     return searchHexJson(pattern);
 }
 

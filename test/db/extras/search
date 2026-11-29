@@ -138,3 +138,22 @@ EXPECT=<<EOF
 1
 EOF
 RUN
+
+NAME=value search uses little endian numbers
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e search.quiet=true
+:eval globalThis.tsVBuffer=Memory.alloc(2*Process.pageSize),globalThis.tsVBuffer.writeByteArray(new Uint8Array(2*Process.pageSize)),globalThis.tsVBuffer.add(16).writeByteArray([0x5a,0xc3,0x81,0x7e]),globalThis.tsVRange=Process.getRangeByAddress(globalThis.tsVBuffer),""
+s `:eval parseInt(globalThis.tsVBuffer.toString(),16)`
+:e search.in=current
+:e search.from=`:eval parseInt(globalThis.tsVRange.base.toString(),16)`
+:e search.to=`:eval parseInt(globalThis.tsVRange.base.add(globalThis.tsVRange.size).toString(),16)`
+:/v4 0x7e81c35a~?5ac3817e
+:/v4 2122433370~?5ac3817e
+EOF
+EXPECT=<<EOF
+1
+1
+EOF
+RUN
