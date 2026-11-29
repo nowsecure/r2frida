@@ -183,7 +183,7 @@ export function listEntrypointJson(args?: string[]): any[] {
             return [at];
         }
         const st = DebugSymbol.fromName("_start");
-        if (at && !st.address.isNull()) {
+        if (!st.address.isNull()) {
             return [st];
         }
         try {
