@@ -83,18 +83,25 @@ export function dlopenWait(args: string[]): Promise<string> {
     });
 }
 
-export function threadWait(args: string[]): void {
+export function threadWait(args: string[]): Promise<string> {
     const name = (args && args.length > 0) ? args[0] : "";
-    new Promise((resolve, reject) => {
-        const to = Process.attachThreadObserver({
-            onAdded(thread: any) {
-                console.log("[thread-add]", thread.id, thread.name, "\n");
-                if (thread.name.indexOf(name) !== -1) {
+    return new Promise((resolve) => {
+        // onAdded runs synchronously for the existing threads, skip them
+        let attaching = true;
+        let found = false;
+        const to: ThreadObserver = Process.attachThreadObserver({
+            onAdded(thread: ThreadDetails) {
+                if (attaching || found) {
+                    return;
+                }
+                if ((thread.name ?? "").indexOf(name) !== -1) {
+                    found = true;
                     to.detach();
-                    return resolve("" + thread.id);
+                    resolve("" + thread.id);
                 }
             },
         });
+        attaching = false;
     });
 }
 export function sendSignal(args: string[]): string {
