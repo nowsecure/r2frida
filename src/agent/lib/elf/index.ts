@@ -194,9 +194,11 @@ function parseSectionHeaders(
             if (dynamicEntries[dTag].type === "val") {
                 dynamicEntries[dTag].value = cursor.add(8).readU64();
             } else if (dynamicEntries[dTag].type === "ptr") {
-                dynamicEntries[dTag].value = baseAddr.add(
-                    cursor.add(8).readPointer(),
-                );
+                // glibc relocates d_ptr in place, bionic keeps the offset
+                const dPtr = cursor.add(8).readPointer();
+                dynamicEntries[dTag].value = dPtr.compare(baseAddr) >= 0
+                    ? dPtr
+                    : baseAddr.add(dPtr);
             }
         }
         cursor = cursor.add(16);
