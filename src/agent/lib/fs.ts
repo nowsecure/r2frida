@@ -393,6 +393,10 @@ export class PathTransform {
                 return virtualPath.replace(vPrefix, replacement);
             }
         }
+        if (this._virtualDirs[virtualPath] !== undefined) {
+            // directory that only exists in the virtual tree
+            return null;
+        }
         return virtualPath;
     }
 
@@ -413,12 +417,12 @@ export class NULLTransform extends PathTransform {
 
 export class VirtualEnt {
     name: string;
-    actualPath: string;
+    actualPath: string | null;
     subEnts: VirtualEnt[];
 
     constructor(name: string, actualPath: string | null = null) {
         this.name = name;
-        this.actualPath = actualPath ?? ".";
+        this.actualPath = actualPath;
         this.subEnts = [];
     }
 
@@ -694,8 +698,9 @@ export function flatify(result: any, vEnt: VirtualEnt, rootPath = ""): void {
     const myPath: string = normalize(path.join(rootPath, vEnt.name));
     if (vEnt.hasActualPath()) {
         result[myPath] = vEnt.actualPath;
+    } else {
+        result[myPath] = vEnt.subEnts;
     }
-    result[myPath] = vEnt.subEnts;
     for (const sub of vEnt.subEnts) {
         flatify(result, sub, myPath);
     }
