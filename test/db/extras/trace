@@ -37,3 +37,19 @@ EXPECT=<<EOF
 There's already a trace in here
 EOF
 RUN
+
+NAME=dt. is listed like the other traces
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+s `:isa getpid`
+:dt.
+:dt*~?undefined
+:dt getpid
+:dt-*
+EOF
+EXPECT=<<EOF
+0
+There's already a trace in here
+EOF
+RUN

@@ -221,23 +221,32 @@ export function traceHook(args: string[]) {
 export function traceHere() {
     const args = [r2frida.offset];
     args.forEach((address) => {
-        const at = DebugSymbol.fromAddress(ptr(address)) || "" + ptr(address);
-        const listener = Interceptor.attach(ptr(address), function () {
+        const at = ptr(address);
+        if (haveTraceAt(at)) {
+            return;
+        }
+        const name = debug.nameFromAddress(at) ?? "";
+        const currentModule = Process.findModuleByAddress(at);
+        const traceListener: any = {
+            source: "dt.",
+            at: at,
+            hits: 0,
+            name: name,
+            moduleName: currentModule ? currentModule.name : "unknown",
+        };
+        traceListener.listener = Interceptor.attach(at, function () {
+            traceListener.hits++;
             const bt = Thread.backtrace(this.context).map(
                 DebugSymbol.fromAddress,
             );
-            const at = debug.nameFromAddress(ptr(address));
             console.log(
-                "Trace here probe hit at " + address + "::" + at + "\n\t" +
+                "Trace here probe hit at " + address + "::" + name + "\n\t" +
                     bt.join("\n\t"),
             );
         });
-        traceListeners.push({
-            at: at,
-            listener: listener,
-        });
+        traceListeners.push(traceListener);
     });
-    return true;
+    return "";
 }
 
 export function traceJson(args: string[]) {
