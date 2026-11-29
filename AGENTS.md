@@ -19,6 +19,8 @@ r2frida connects radare2 to Frida for live process analysis.
 - Format: `make fmt`
 - Test: `make -C test`
 - Clean: `make clean` or `make mrproper`
+- Update r2frida version: `./version.sh <version>` (or run without args to check)
+- Update Frida SDK version: `./version-frida.sh <version>` (or run without args to check for latest)
 - Use `make` targets only. Do not run ad-hoc `gcc`, `node`, or `deno` commands.
 
 Agent build path: TypeScript -> `_agent.js` -> `_agent.h` -> C plugin.
