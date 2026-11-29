@@ -176,7 +176,7 @@ export function rwxint(x: string): number {
     return ops.indexOf(x);
 }
 
-// TODO: make return optional
+// unresolved names return ptr(0), never null: check them with isNull()
 export function getPtr(p: any): NativePointer {
     if (typeof p === "string") {
         p = p.trim();
