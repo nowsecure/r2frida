@@ -225,7 +225,7 @@ export function traceHere() {
         return "There's already a trace in here";
     }
     const name = debug.nameFromAddress(at) ?? "";
-    const currentModule = Process.findModuleByAddress(at);
+    const currentModule = getModuleByAddress(at);
     const traceListener: any = {
         source: "dt.",
         at: at,
