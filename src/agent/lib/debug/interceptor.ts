@@ -173,6 +173,11 @@ function _interceptFunRet(
 
 export function interceptDetachAll(args: string[]) {
     Interceptor.detachAll();
+    attachedListeners.clear();
+    for (const target of replacedTargets) {
+        Interceptor.revert(ptr(target));
+    }
+    replacedTargets.clear();
     console.log(`Reverted all hooks`);
 }
 
@@ -180,6 +185,9 @@ export function interceptRevert(args: string[]) {
     if (args.length > 0) {
         const p = getPtr(args[0]);
         Interceptor.revert(p);
+        replacedTargets.delete(p.toString());
+        attachedListeners.get(p.toString())?.detach();
+        attachedListeners.delete(p.toString());
         console.log(`Reverted hooks at ${p.toString()}`);
     }
 }

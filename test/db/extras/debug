@@ -90,3 +90,24 @@ undefined
 undefined
 EOF
 RUN
+
+NAME=di-* and dir revert the di and dif hooks
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:eval globalThis.rvCb=new NativeCallback(function(a){return a},"pointer",["pointer"]),globalThis.rvFn=new NativeFunction(globalThis.rvCb,"pointer",["pointer"]),""
+f rvcb=`:eval globalThis.rvCb.toString()`
+:di0 `?v rvcb`~!undefined
+:di-*~!Reverted
+:eval globalThis.rvFn(ptr(41)).toInt32()
+:dif0 `?v rvcb`~!undefined
+:dir `?v rvcb`~!Reverted
+:eval globalThis.rvFn(ptr(41)).toInt32()
+EOF
+EXPECT=<<EOF
+undefined
+41
+undefined
+41
+EOF
+RUN
