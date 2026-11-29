@@ -688,7 +688,8 @@ function getHelpMessage(prefix: string): string {
                 }
                 const cmd = k + mods + " " + args;
                 // show subcommands if any (check for 'j' and '*')
-                return ":" + utils.padString(cmd, 20) + desc;
+                const padded = utils.padString(cmd, 20);
+                return ":" + padded + (padded === cmd ? " " : "") + desc;
             }
             return ":" + k;
         }).join("\n");
