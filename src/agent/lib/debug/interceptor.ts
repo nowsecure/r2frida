@@ -63,7 +63,12 @@ export function interceptRetVoid(args: string[]) {
 export function interceptFunRetString(args: string[]) {
     const target = args[0];
     const paramTypes = args[2];
-    return _interceptFunRet(target, args[1], paramTypes);
+    return _interceptFunRet(
+        target,
+        args[1],
+        paramTypes,
+        Memory.allocUtf8String(args[1]),
+    );
 }
 
 export function interceptFunRet0(args: string[]) {
@@ -135,6 +140,7 @@ function _interceptFunRet(
     target: string,
     value: string | number,
     paramTypes: string,
+    retval?: NativePointer,
 ) {
     if (target.startsWith("java:")) {
         const javaTarget = parseTargetJavaExpression(target);
@@ -146,12 +152,13 @@ function _interceptFunRet(
         );
     }
     const p = getPtr(target);
+    const ret = retval ?? _retPointer(value);
     Interceptor.attach(p, {
         onLeave(retval) {
             traceEmit(
                 `Target: ${target.toString()} was called, intercepting return value.`,
             );
-            retval.replace(ptr(value));
+            retval.replace(ret);
         },
     });
 }

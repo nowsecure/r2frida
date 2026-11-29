@@ -51,3 +51,19 @@ hello
 1
 EOF
 RUN
+
+NAME=difs returns a string
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:eval globalThis.difCb=new NativeCallback(function(a){return a},"pointer",["pointer"]),globalThis.difFn=new NativeFunction(globalThis.difCb,"pointer",["pointer"]),""
+f difcb=`:eval globalThis.difCb.toString()`
+:difs `?v difcb` hello~!undefined
+:eval globalThis.difFn(ptr(41)).readUtf8String()
+:di-*~?Reverted
+EOF
+EXPECT=<<EOF
+hello
+1
+EOF
+RUN
