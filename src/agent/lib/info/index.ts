@@ -348,16 +348,19 @@ export function listEntrypointSymbols(args: string[]): string {
     }
     if (ObjC.available) {
         const classes = ObjC.classes;
+        const mainPath = Process.mainModule.path;
         Object.keys(classes).forEach(function (className: string) {
             const cls = ObjC.classes[className];
-            if (cls.$moduleName !== null && cls.$moduleName !== "main") {
+            if (cls.$moduleName !== null && cls.$moduleName !== mainPath) {
                 return;
             }
             const methods = cls.$methods; // $ownMethods?
             methods.forEach(function (methodName) {
+                // "- application:didFinishLaunchingWithOptions:"
+                const selector = methodName.substring(2).replace(/:$/, "");
                 try {
                     const address = cls[methodName].implementation; // Get the implementation address
-                    if (validEntrypoints.includes(methodName)) {
+                    if (validEntrypoints.includes(selector)) {
                         symbols.push({
                             name: className + "." + methodName,
                             address: address,
