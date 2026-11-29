@@ -36,7 +36,7 @@ function interceptFunHelp(args: string[]): string {
 
 export function interceptRetString(args: string[]) {
     const target = args[0];
-    return _interceptRet(target, args[1], Memory.allocUtf8String(args[1]));
+    return _interceptRet(target, args[1], true);
 }
 
 export function interceptRetFalse(args: string[]) {
@@ -77,12 +77,7 @@ export function interceptRetVoid(args: string[]) {
 export function interceptFunRetString(args: string[]) {
     const target = args[0];
     const paramTypes = args[2];
-    return _interceptFunRet(
-        target,
-        args[1],
-        paramTypes,
-        Memory.allocUtf8String(args[1]),
-    );
+    return _interceptFunRet(target, args[1], paramTypes, true);
 }
 
 export function interceptFunRet0(args: string[]) {
@@ -109,8 +104,13 @@ export function interceptFunRet_1(args: string[]) {
     return _interceptFunRet(target, -1, paramTypes);
 }
 
-// value returned by the replaced function, computed once outside the hook
-function _retPointer(value: any): NativePointer {
+type RetValue = string | number | boolean | null;
+
+// value returned by the hooked function, computed once outside the hook
+function _retPointer(value: RetValue, asString: boolean): NativePointer {
+    if (asString) {
+        return Memory.allocUtf8String(String(value));
+    }
     if (value === null || value === false) {
         return ptr(0);
     }
@@ -120,7 +120,7 @@ function _retPointer(value: any): NativePointer {
     return ptr(value);
 }
 
-function _interceptRet(target: any, value: any, retval?: NativePointer) {
+function _interceptRet(target: string, value: RetValue, asString = false) {
     if (target.startsWith("java:")) {
         try {
             const javaTarget = parseTargetJavaExpression(target);
@@ -130,7 +130,7 @@ function _interceptRet(target: any, value: any, retval?: NativePointer) {
         }
     }
     const funcPtr = getPtr(target);
-    const ret = retval ?? _retPointer(value);
+    const ret = _retPointer(value, asString);
     const useCmd = config.getString("hook.usecmd");
     _setHook(`di ${funcPtr}`, () => Interceptor.revert(funcPtr));
     Interceptor.replace(
@@ -156,7 +156,7 @@ function _interceptFunRet(
     target: string,
     value: string | number,
     paramTypes: string,
-    retval?: NativePointer,
+    asString = false,
 ) {
     if (target.startsWith("java:")) {
         const javaTarget = parseTargetJavaExpression(target);
@@ -168,7 +168,7 @@ function _interceptFunRet(
         );
     }
     const p = getPtr(target);
-    const ret = retval ?? _retPointer(value);
+    const ret = _retPointer(value, asString);
     const listener = Interceptor.attach(p, {
         onLeave(retval) {
             traceEmit(
