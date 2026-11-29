@@ -66,11 +66,14 @@ function r2pipe2(arg: string) {
     const query = JSON.parse(arg);
     const cmd = query.cmd;
     const res: any = perform({ command: cmd });
-    const objres = {
-        res: res[0].value,
-        code: 0,
+    const reply = (r: any) => {
+        const objres = {
+            res: r[0].value,
+            code: 0,
+        };
+        return [{ value: JSON.stringify(objres) }, null];
     };
-    console.log(JSON.stringify(objres));
+    return isPromise(res) ? res.then(reply) : reply(res);
 }
 
 const commandHandlers = {
