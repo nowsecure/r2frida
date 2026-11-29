@@ -158,7 +158,7 @@ export async function dumpInfoJson() {
             }
             res.cacheDir = Java.classFactory.cacheDir;
             const jniEnv = ptr(Java.vm.getEnv());
-            if (jniEnv) {
+            if (!jniEnv.isNull()) {
                 res.jniEnv = jniEnv.toString();
             }
         });
