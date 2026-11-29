@@ -21,7 +21,7 @@ export function lookupAddressR2(args: string[]): string {
         .map(({ type, name, address }) =>
             ["f", "sym." + utils.sanitizeString(name), "=", address].join(" ")
         );
-    return ["fs+symbols", ...symbols, "fs-"].join("\n");
+    return utils.symbolsFlagspace(symbols);
 }
 
 export function lookupAddressJson(args: string[]): any[] {
@@ -65,9 +65,8 @@ export function lookupExportR2(args: string[]) {
     const exports = lookupExportJson(args)
         .map(({ name, address }) =>
             ["f", "sym." + utils.sanitizeString(name), "=", address].join(" ")
-        )
-        .join("\n");
-    return "fs+symbols\n" + exports + "\nfs-";
+        );
+    return utils.symbolsFlagspace(exports);
 }
 
 export function lookupExportJson(args: string[]): ExportType[] {
@@ -148,7 +147,7 @@ export function lookupSymbolManyR2(args: string[]) {
         .map(({ name, address }) =>
             ["f", "sym." + utils.sanitizeString(name), "=", address].join(" ")
         );
-    return ["fs+symbols", ...symbols, "fs-"].join("\n");
+    return utils.symbolsFlagspace(symbols);
 }
 
 export function lookupSymbolJson(args: string[]) {

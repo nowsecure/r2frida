@@ -8,6 +8,11 @@ const minPrintable = " ".charCodeAt(0);
 const maxPrintable = "~".charCodeAt(0);
 let globalSymCounter = 0;
 
+// wrap the flag commands in the symbols flagspace, nothing if there are none
+export function symbolsFlagspace(flags: string[]): string {
+    return flags.length === 0 ? "" : ["fs+symbols", ...flags, "fs-"].join("\n");
+}
+
 export function sanitizeString(str: string): string {
     if (str) {
         const specialChars = "^/\\`+-${}~|*,;:\"'#@&<> ()[]!?%";

@@ -23,6 +23,7 @@ import {
     getGlobalExportByName,
     padPointer,
     sanitizeString,
+    symbolsFlagspace,
 } from "../utils.js";
 import { hasMainLoop, parseMachoHeader } from "../darwin/index.js";
 import { r2frida } from "../../plugin.js";
@@ -324,26 +325,18 @@ export function listEntrypointSymbols(args: string[]): string {
         });
     }
 
-    if (symbols.length === 0) {
-        return "";
-    }
-    const entries = symbols
-        .map((symbol) => {
-            return "f entry." + sanitizeString(symbol.name) + " = " +
-                symbol.address;
-        }).join("\n");
-    return "fs+symbols\n" + entries + "\nfs-";
+    return symbolsFlagspace(
+        symbols.map((symbol) =>
+            "f entry." + sanitizeString(symbol.name) + " = " + symbol.address
+        ),
+    );
 }
 export function listEntrypointR2(args: string[]): string {
-    let n = 0;
-    const entries = listEntrypointJson()
-        .map((entry) => {
-            return "f entry" + (n++) + " = " + entry.address;
-        }).join("\n");
-    if (entries === "") {
-        return "";
-    }
-    return "fs+symbols\n" + entries + "\nfs-";
+    return symbolsFlagspace(
+        listEntrypointJson().map((entry, n) =>
+            `f entry${n} = ${entry.address}`
+        ),
+    );
 }
 
 export function listEntrypointQuiet(args: string[]) {
@@ -394,8 +387,8 @@ export function listImportsR2(args: string[]) {
             // ignore
         }
     }
-    const res = listImportsJson(args).map((x: any) => {
-        const flags = [];
+    const res = listImportsJson(args).flatMap((x: any) => {
+        const flags: string[] = [];
         if (!seen.has(x.address)) {
             seen.add(x.address);
             flags.push("f sym." + sanitizeString(x.name) + ` = ${x.address}`);
@@ -413,12 +406,9 @@ export function listImportsR2(args: string[]) {
                 );
             }
         }
-        return flags.join("\n");
-    }).join("\n");
-    if (res === "") {
-        return "";
-    }
-    return "fs+symbols\n" + res + "\nfs-";
+        return flags;
+    });
+    return symbolsFlagspace(res);
 }
 
 export function listImportsJson(args: string[]) {
@@ -747,11 +737,8 @@ export function listAllSymbolsR2(args: string[]) {
                 "=",
                 address,
             ].join(" ");
-        }).join("\n");
-    if (symbols === "") {
-        return "";
-    }
-    return "fs+symbols\n" + symbols + "\nfs-";
+        });
+    return symbolsFlagspace(symbols);
 }
 
 export function listSymbols(args: string[]) {
@@ -768,12 +755,8 @@ export function listSymbolsR2(args: string[]) {
         .filter(({ name }) => name !== "")
         .map(({ name, address }) => {
             return ["f", "sym." + sanitizeString(name), "=", address].join(" ");
-        })
-        .join("\n");
-    if (symbols === "") {
-        return "";
-    }
-    return "fs+symbols\n" + symbols + "\nfs-";
+        });
+    return symbolsFlagspace(symbols);
 }
 
 export function listSymbolsJson(args: string[]) {
