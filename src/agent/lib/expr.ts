@@ -13,11 +13,7 @@ export async function numEval(expr: string): Promise<NativePointer> {
 }
 
 export function evalNum(args: string[]): Promise<NativePointer> {
-    return new Promise((resolve, reject) => {
-        numEval(args.join(" ")).then((res) => {
-            resolve(res);
-        });
-    });
+    return numEval(args.join(" "));
 }
 
 export function evalCode(args: string[]): string {
