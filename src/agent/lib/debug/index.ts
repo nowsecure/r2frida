@@ -210,70 +210,48 @@ export function dumpRegistersJson(args: string[]): string[] {
         });
 }
 
-function _getThreads(threadid: string): ThreadDetails[] {
+function _getThreads(threadid?: string): ThreadDetails[] {
     const tid = threadid !== undefined ? parseInt(threadid, 10) : threadid;
     return Process.enumerateThreads()
         .filter((thread) => tid === undefined || thread.id === tid);
 }
 
+// spawned processes that did not run yet have no threads
+function _threadContext(tid?: string): CpuContext | undefined {
+    return _getThreads(tid || undefined)[0]?.context;
+}
+
+// sorted [name, value] pairs of the general purpose registers but pc and sp
+function _registerValues(context: CpuContext): [string, string][] {
+    const names = Object.keys(JSON.parse(JSON.stringify(context)))
+        .filter((name) => name !== "pc" && name !== "sp")
+        .sort(_compareRegisterNames);
+    return names
+        .map((name): [string, string] => [
+            name,
+            "" + (context[name as keyof CpuContext] || 0),
+        ])
+        .filter(([, value]) => !value.includes("object"));
+}
+
 export function dumpRegistersEsil(args: string[]): string {
-    const threads = Process.enumerateThreads();
-    if (threads.length === 0) {
-        // TODO: when process is spawned but not being executed, there are no threads
-        // ODOT: available therefor the list is empty and we cant generate a regprofile
+    const context = _threadContext(args[0]);
+    if (context === undefined) {
         return "";
     }
-    const [tid] = args;
-    const context = tid
-        ? threads.find((th) => th.id === +tid)?.context
-        : threads[0].context;
-    if (!context) {
-        return "";
-    }
-    const names = Object.keys(JSON.parse(JSON.stringify(context)));
-    names.sort(_compareRegisterNames);
-    const values = names
-        .map((name, index) => {
-            if (name === "pc" || name === "sp") {
-                return "";
-            }
-            const value = "" + ((context as any)[name] || 0);
-            if (value.indexOf("object") !== -1) {
-                return "";
-            }
-            return `${value},${name},:=`;
-        });
-    return values.join(",");
+    return _registerValues(context)
+        .map(([name, value]) => `${value},${name},:=`)
+        .join(",");
 }
 
 export function dumpRegistersR2(args: string[]): string {
-    const threads = Process.enumerateThreads();
-    if (threads.length === 0) {
-        // TODO: when process is spawned but not being executed, there are no threads
-        // ODOT: available therefor the list is empty and we cant generate a regprofile
+    const context = _threadContext(args[0]);
+    if (context === undefined) {
         return "";
     }
-    const [tid] = args;
-    const context = tid
-        ? threads.find((th) => th.id === +tid)?.context
-        : threads[0].context;
-    if (!context) {
-        return "";
-    }
-    const names = Object.keys(JSON.parse(JSON.stringify(context)));
-    names.sort(_compareRegisterNames);
-    const values = names
-        .map((name, index) => {
-            if (name === "pc" || name === "sp") {
-                return "";
-            }
-            const value = "" + ((context as any)[name] || 0);
-            if (value.indexOf("object") !== -1) {
-                return "";
-            }
-            return `ar ${name} = ${value}\n`;
-        });
-    return values.join("");
+    return _registerValues(context)
+        .map(([name, value]) => `ar ${name} = ${value}\n`)
+        .join("");
 }
 
 export function dumpRegistersRecursively(args: string[]): string {
