@@ -48,3 +48,24 @@ passwd
 ?e global
 EOF
 RUN
+
+NAME=e shows the current value of the variables
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e hook.verbose=false
+:e hook.verbose
+:e hook.verbose=true
+:e hook.verbose
+:e dbg.wpsize=4
+:e dbg.wpsize
+:e hook.usecmd=?e true
+:e hook.usecmd
+EOF
+EXPECT=<<EOF
+false
+true
+4
+?e true
+EOF
+RUN

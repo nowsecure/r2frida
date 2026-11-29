@@ -316,10 +316,10 @@ function asR2Script(): string {
 
 function getString(k: string): string {
     const ck = config[k];
-    if (_configValidateBoolean(ck)) {
-        return ck ? "true" : "false";
+    if (configValidator[k] === _configValidateBoolean) {
+        return _isTrue(ck) ? "true" : "false";
     }
-    return ck ? ("" + ck) : "";
+    return (ck === undefined || ck === null) ? "" : ("" + ck);
 }
 
 export function evalConfigR2(args: string[]): string {
