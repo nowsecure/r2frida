@@ -148,7 +148,6 @@ class StringFinder {
 }
 
 export function searchStringsJson(args: string): SearchHit[] {
-    console.log("search string");
     const prefix = "hit";
     const searchHits: SearchHit[] = [];
     const fromAddress = new NativePointer(config.getString("search.from"));

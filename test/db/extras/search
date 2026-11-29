@@ -33,3 +33,20 @@ EXPECT=<<EOF
 233
 EOF
 RUN
+
+NAME=string search finds a string in the current range
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e search.quiet=true
+:eval globalThis.tsZqBuffer=Memory.alloc(2*Process.pageSize),globalThis.tsZqBuffer.writeByteArray(new Uint8Array(2*Process.pageSize)),globalThis.tsZqBuffer.add(16).writeUtf8String("TS_ZQ_STRING_RESULT"),globalThis.tsZqRange=Process.getRangeByAddress(globalThis.tsZqBuffer),""
+s `:eval parseInt(globalThis.tsZqBuffer.toString(),16)`
+:e search.in=current
+:e search.from=`:eval parseInt(globalThis.tsZqRange.base.toString(),16)`
+:e search.to=`:eval parseInt(globalThis.tsZqRange.base.add(globalThis.tsZqRange.size).toString(),16)`
+:/z~?TS_ZQ_STRING_RESULT
+EOF
+EXPECT=<<EOF
+1
+EOF
+RUN
