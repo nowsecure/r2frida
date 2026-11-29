@@ -1,5 +1,9 @@
 import { ObjCAvailable } from "../darwin/index.js";
-import { JavaAvailable, listJavaClassesJson } from "../java/index.js";
+import {
+    JavaAvailable,
+    javaPerform,
+    listJavaClassesJson,
+} from "../java/index.js";
 import { getPackageName } from "../java/android.js";
 import { searchInstancesJson } from "../search.js";
 import { padPointer } from "../utils.js";
@@ -21,7 +25,7 @@ export function listClassesLoaders(args: string[]) {
         return "Error: icL is only available on Android targets.";
     }
     let res = "";
-    Java.perform(function () {
+    javaPerform(function () {
         function s2o(s: any) {
             let indent = 0;
             let res = "";
@@ -77,7 +81,7 @@ export function listAllClassesNatives(args: string[]) {
 export function listClassesNatives(args: string[]) {
     const natives: any[] = [];
     const vkn = args[0] || "com";
-    Java.perform(function () {
+    javaPerform(function () {
         const klasses = listClassesJson();
         for (let kn of klasses) {
             kn = kn.toString();
