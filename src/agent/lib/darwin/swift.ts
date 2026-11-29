@@ -119,7 +119,7 @@ export function swiftTypes(args: string[]): string {
                 let m = module.enums;
                 if (m) {
                     for (const e of Object.keys(m)) {
-                        if ((e as any).$conformances) {
+                        if (m[e].$conformances) {
                             res += "// conforms to " +
                                 (m[e].$conformances.join(", ")) + "\n";
                         }
@@ -157,7 +157,7 @@ export function swiftTypes(args: string[]): string {
                 m = Swift.modules[target].structs;
                 if (m) {
                     for (const e of Object.keys(m)) {
-                        if ((e as any).$conformances) {
+                        if (m[e].$conformances) {
                             res += "// conforms to " +
                                 (m[e].$conformances.join(", ")) + "\n";
                         }
