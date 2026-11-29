@@ -1,5 +1,5 @@
 import { exist, transformVirtualPath } from "./fs.js";
-import { getGlobalExportByName } from "./utils.js";
+import { findGlobalExportByName, getGlobalExportByName } from "./utils.js";
 
 // TODO: add proper Function<> type for each :any here
 export let _getenv: any | null = null;
@@ -25,7 +25,7 @@ if (Process.platform === "windows") {
     _getuid = sym("getuid", "int", []);
     _dup2 = sym("dup2", "int", ["int", "int"]);
     _readlink = sym("readlink", "int", ["pointer", "pointer", "int"]);
-    _fstat = getGlobalExportByName("fstat")
+    _fstat = findGlobalExportByName("fstat") !== null
         ? sym("fstat", "int", ["int", "pointer"])
         : sym("__fxstat", "int", ["int", "pointer"]);
     _close = sym("close", "int", ["int"]);
