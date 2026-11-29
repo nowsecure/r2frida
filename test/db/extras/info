@@ -71,3 +71,14 @@ EXPECT=<<EOF
 1
 EOF
 RUN
+
+NAME=fD returns the debug symbol
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:fD `:isa getpid`~?getpid
+EOF
+EXPECT=<<EOF
+1
+EOF
+RUN

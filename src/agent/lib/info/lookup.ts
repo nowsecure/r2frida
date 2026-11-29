@@ -2,9 +2,9 @@ import config from "../../config.js";
 import * as utils from "../utils.js";
 import { r2frida } from "../../plugin.js";
 
-export function lookupDebugInfo(args: string[]): void {
-    const o = DebugSymbol.fromAddress(ptr("" + args));
-    console.log(o);
+export function lookupDebugInfo(args: string[]): string {
+    const o = DebugSymbol.fromAddress(utils.getPtr(args[0]));
+    return JSON.stringify(o);
 }
 
 export function lookupAddress(args: string[]): string {
