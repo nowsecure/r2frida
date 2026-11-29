@@ -595,9 +595,7 @@ export function traceLogDumpR2() {
             /[\u0080-\uffff]/g,
             (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"),
         );
-        const bytes = Uint8Array.from(
-            input.split("").map((x) => x.charCodeAt(0)),
-        );
+        const bytes = Uint8Array.from(input, (c) => c.charCodeAt(0));
         res += `T base64:${fromByteArray(bytes)}\n`;
         const o = _parseTraceLog(l);
         if (o !== null && o.script) {
