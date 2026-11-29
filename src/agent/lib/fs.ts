@@ -740,6 +740,10 @@ export function encodeBuf(
 }
 
 export function listFileDescriptors(args: string[]): string {
+    if (args.length > 0) {
+        // dd [fd] [newfd] returns the result of dup2
+        return String(listFileDescriptorsJson(args));
+    }
     return listFileDescriptorsJson(args).map((item: string[]) => {
         return item[0] + " " + item[1];
     }).join("\n");
