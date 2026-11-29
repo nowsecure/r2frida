@@ -320,7 +320,7 @@ export function traceJavaConstructors(className: string): void {
     javaPerform(function () {
         const foo = Java.use(className).$init.overloads;
         foo.forEach((over) => {
-            over.implementation = function (args: string[]) {
+            over.implementation = function (...args: any[]) {
                 console.log(
                     "dt",
                     className,
@@ -341,7 +341,7 @@ export function traceJavaConstructors(className: string): void {
     });
 }
 
-function _dumpJavaArguments(args: string[]): string {
+function _dumpJavaArguments(args: any[]): string {
     let res = "";
     try {
         for (const arg of args) {
