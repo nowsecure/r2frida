@@ -177,6 +177,7 @@ export function searchStringsJson(args: string): SearchHit[] {
             sf.feed(cur, bytes);
             offset += size;
         }
+        sf.possibleEndOfString();
         sf.hits().forEach((hit) => {
             if (align > 1) {
                 const base = Number(hit.address.and(0xffff));

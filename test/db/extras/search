@@ -85,3 +85,20 @@ TS_ZN_AAAA
 TS_ZN_BBBB
 EOF
 RUN
+
+NAME=string search finds a string at the end of the range
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e search.quiet=true
+:eval globalThis.tsZeBuffer=Memory.alloc(2*Process.pageSize),globalThis.tsZeBuffer.writeByteArray(new Uint8Array(2*Process.pageSize)),globalThis.tsZeRange=Process.getRangeByAddress(globalThis.tsZeBuffer),globalThis.tsZeEnd=globalThis.tsZeRange.base.add(globalThis.tsZeRange.size),globalThis.tsZeEnd.sub(16).writeByteArray([0x54,0x53,0x5f,0x5a,0x45,0x5f,0x45,0x4e,0x44,0x5f,0x53,0x54,0x52,0x49,0x4e,0x47]),""
+s `:eval parseInt(globalThis.tsZeBuffer.toString(),16)`
+:e search.in=current
+:e search.from=`:eval parseInt(globalThis.tsZeRange.base.toString(),16)`
+:e search.to=`:eval parseInt(globalThis.tsZeEnd.toString(),16)`
+:/z~TS_ZE_[2]
+EOF
+EXPECT=<<EOF
+TS_ZE_END_STRING
+EOF
+RUN
