@@ -1,0 +1,12 @@
+NAME=dtq shows the traced address
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:dt getpid
+:dtq~?0x
+:dt-*
+EOF
+EXPECT=<<EOF
+1
+EOF
+RUN

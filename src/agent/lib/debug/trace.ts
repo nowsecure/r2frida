@@ -269,8 +269,8 @@ export function traceJson(args: string[]) {
 }
 
 export function traceQuiet(args: string[]) {
-    return traceListeners.map(({ address, hits, moduleName, name }) =>
-        [address, hits, moduleName + ":" + name].join(" ")
+    return traceListeners.map(({ at, hits, moduleName, name }) =>
+        [at, hits, moduleName + ":" + name].join(" ")
     ).join("\n") + "\n";
 }
 
