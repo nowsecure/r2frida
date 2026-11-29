@@ -289,25 +289,26 @@ export function traceR2(args: string[]) {
 }
 
 export function clearTrace(args: string[]) {
-    let index;
     if (args.length === 0) {
         return "";
     }
-    try {
+    let index = -1;
+    if (/^\d+$/.test(args[0])) {
+        // dt- [index]
         index = parseInt(args[0], 10);
-    } catch {
-        return "Integer argument is required.";
+    } else {
+        // dt- [addr|symbol]
+        const at = utils.getPtr(args[0]);
+        index = traceListeners.findIndex((tl) =>
+            tl.at instanceof NativePointer && tl.at.equals(at)
+        );
     }
-    if (index < 0) {
-        return "Index should be equal or greater to 0.";
+    if (index < 0 || index >= traceListeners.length) {
+        return "Cannot find a trace at " + args[0];
     }
-    for (let i = 0; i < traceListeners.length; i++) {
-        const tl = traceListeners[i];
-        if (i === index) {
-            tl.listener.detach();
-            traceListeners.splice(i, 1);
-            break;
-        }
+    const [tl] = traceListeners.splice(index, 1);
+    if (tl.listener) {
+        tl.listener.detach();
     }
     return "";
 }

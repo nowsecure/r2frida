@@ -53,3 +53,24 @@ EXPECT=<<EOF
 There's already a trace in here
 EOF
 RUN
+
+NAME=dt- removes the trace at the given address
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:dt getpid
+:dt getuid
+:dt- getpid
+:dt*~?
+:dtq~?getuid
+:dt- `:isa getuid`
+:dt*~?0x
+:dt- getpid
+EOF
+EXPECT=<<EOF
+1
+1
+0
+Cannot find a trace at getpid
+EOF
+RUN
