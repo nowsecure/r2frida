@@ -93,3 +93,14 @@ EXPECT=<<EOF
 1
 EOF
 RUN
+
+NAME=afs of a missing class
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:afs R2fMissingClass.-foo~?0x0
+EOF
+EXPECT=<<EOF
+0
+EOF
+RUN

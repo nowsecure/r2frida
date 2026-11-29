@@ -34,7 +34,7 @@ export function analFunctionSignature(args: string[]): string {
         const at = klassName.startsWith("0x")
             ? DebugSymbol.fromAddress(ptr(klassName))
             : DebugSymbol.fromName(klassName);
-        if (at) {
+        if (!at.address.isNull()) {
             return JSON.stringify(at);
         }
         return "Cannot find class named " + klassName;
