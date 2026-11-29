@@ -90,8 +90,9 @@ function _sendCommand(cmd: string, serial: number): void {
 }
 
 export function seek(args: string[]): string {
-    const addr = getPtr("" + args);
-    return "s " + (addr || "" + args);
+    const where = args.join(" ");
+    const addr = getPtr(where);
+    return "s " + (addr.isNull() ? where : addr);
 }
 
 export function cmd(args: string[]): string {
