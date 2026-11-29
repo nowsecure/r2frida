@@ -756,13 +756,9 @@ function perform(params: any): RequestReply | Promise<RequestReply> {
     }
     const value = handler(args);
     if (isPromise(value)) {
-        return new Promise((resolve, reject) => {
-            return value.then((output: any) => {
-                resolve([{
-                    value: stringify(output),
-                }, null]);
-            }).catch(reject);
-        });
+        return value.then((
+            output: any,
+        ) => [{ value: stringify(output) }, null]);
     }
     const nv = stringify(value);
     if (nv === "" || nv === "null" || nv === undefined || nv === null) {
