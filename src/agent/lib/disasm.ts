@@ -72,7 +72,6 @@ export function disasm(
                         const str2 = ptr(at).readPointer().readCString();
                         // console.log(';  str2:', str2);
                         disco += ";  str2:" + str2 + "\n";
-                        console.log(e);
                     }
                 }
                 lastAt = at;
