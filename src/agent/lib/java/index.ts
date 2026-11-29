@@ -280,34 +280,34 @@ export function interceptFunRetJava(
     javaPerform(function () {
         const targetClass = javaUse(className);
         if (targetClass !== null) {
-            targetClass[methodName].overload(paramTypes).implementation =
-                function (args: string[]) {
-                    const timestamp = new Date();
-                    if (config.getString("hook.output") === "json") {
-                        const msg = JSON.stringify({
-                            source: "java",
-                            class: className,
-                            methodName,
-                            returnValue: value,
-                            timestamp,
-                        });
-                        log.traceEmit(msg);
-                    } else {
-                        log.traceEmit(
-                            `[JAVA TRACE][${timestamp}] Intercept return for ${className}:${methodName} with ${value}`,
-                        );
-                    }
-                    this[methodName](args);
-                    switch (value) {
-                        case 0:
-                            return false;
-                        case 1:
-                            return true;
-                        case -1:
-                            return -1; // TODO should throw an error?
-                    }
-                    return value;
-                };
+            const target = targetClass[methodName].overload(paramTypes);
+            target.implementation = function (...args: any[]) {
+                const timestamp = new Date();
+                if (config.getString("hook.output") === "json") {
+                    const msg = JSON.stringify({
+                        source: "java",
+                        class: className,
+                        methodName,
+                        returnValue: value,
+                        timestamp,
+                    });
+                    log.traceEmit(msg);
+                } else {
+                    log.traceEmit(
+                        `[JAVA TRACE][${timestamp}] Intercept return for ${className}:${methodName} with ${value}`,
+                    );
+                }
+                target.apply(this, args);
+                switch (value) {
+                    case 0:
+                        return false;
+                    case 1:
+                        return true;
+                    case -1:
+                        return -1; // TODO should throw an error?
+                }
+                return value;
+            };
         }
     });
 }
