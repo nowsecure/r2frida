@@ -389,10 +389,8 @@ export function dumpRegisterArena(args: string[]): string {
         return "";
     }
     const context: any = threads[tidx].context;
-    const names = Object.keys(JSON.parse(JSON.stringify(context)))
-        .filter((_) => _ !== "pc" && _ !== "sp");
-    names.sort(_compareRegisterNames);
-    let offset = 0;
+    // must match the register order and offsets of dumpRegisterProfile
+    const names = _gpRegisterNames(Process.arch);
     const regSize = Process.pointerSize;
     if (regSize !== 4 && regSize !== 8) {
         console.error("Invalid register size");
@@ -401,14 +399,14 @@ export function dumpRegisterArena(args: string[]): string {
     const buf = [];
     for (const reg of names) {
         const r = context[reg];
-        if (typeof r.and !== "function") {
-            continue;
-        }
         for (let i = 0; i < regSize; i++) {
             const idx = i * 8;
-            buf.push(r.shr(idx).and(0xff));
+            buf.push(
+                (r !== undefined && typeof r.and === "function")
+                    ? r.shr(idx).and(0xff)
+                    : 0,
+            );
         }
-        offset += regSize;
     }
     return byteArrayToHex(buf);
 }
