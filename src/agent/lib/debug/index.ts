@@ -66,15 +66,17 @@ const regProfileAliasForX86 = `
 =SN eax
 `;
 
-export function dlopenWait(args: string[]): void {
+export function dlopenWait(args: string[]): Promise<string> {
     const name = (args && args.length > 0) ? args[0] : "";
-    new Promise((resolve, reject) => {
-        const mo = Process.attachModuleObserver({
+    return new Promise((resolve) => {
+        // onAdded runs synchronously for the already loaded modules
+        let found = false;
+        const mo: ModuleObserver = Process.attachModuleObserver({
             onAdded(module: Module) {
-                console.log("[module-add]", module.base, module.path, "\n");
-                if (module.path.indexOf(name) !== -1) {
-                    mo.detach();
-                    return resolve("" + module.base);
+                if (!found && module.path.indexOf(name) !== -1) {
+                    found = true;
+                    setImmediate(() => mo.detach());
+                    resolve("" + module.base);
                 }
             },
         });
