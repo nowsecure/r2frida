@@ -100,7 +100,6 @@ export function listClassesNatives(args: string[]) {
                         }
                         return n; // { name: sn, fullname: n };
                     });
-                    console.error(kns.join("\n"));
                     for (const tkn of kns) {
                         if (natives.indexOf(tkn) === -1) {
                             natives.push(tkn);
