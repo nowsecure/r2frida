@@ -429,11 +429,9 @@ function _breakpointSet(
     if (ptrAddr.equals(ptr("0"))) {
         return "Invalid pointer";
     }
-    // breakpoints and watchpoints share the same map key
-    const existing = breakpoints.get(ptrAddr.toString());
-    if (existing) {
-        const what = existing.kind === "wp" ? "Watchpoint" : "Breakpoint";
-        return `${what} at ${ptrAddr.toString()} already exists`;
+    const taken = _addressTaken(ptrAddr);
+    if (taken !== null) {
+        return taken;
     }
     if (config.getBoolean("dbg.hwbp")) {
         const threads = _targetThreads();
@@ -482,10 +480,9 @@ function _watchpointSet(args: string[]): true | string {
     }
     const { address, size, condition } = spec;
     const ptrAddr = getPtr(address);
-    const existing = breakpoints.get(ptrAddr.toString());
-    if (existing) {
-        const what = existing.kind === "wp" ? "Watchpoint" : "Breakpoint";
-        return `${what} at ${ptrAddr.toString()} already exists`;
+    const taken = _addressTaken(ptrAddr);
+    if (taken !== null) {
+        return taken;
     }
     const threads = _targetThreads();
     const wp = new Breakpoint("wp", _allocHwId(), threads, ptrAddr, {
@@ -495,6 +492,16 @@ function _watchpointSet(args: string[]): true | string {
     _armHw(wp);
     breakpoints.set(wp.address.toString(), wp);
     return true;
+}
+
+// breakpoints and watchpoints share the same map key
+function _addressTaken(at: NativePointer): string | null {
+    const existing = breakpoints.get(at.toString());
+    if (existing === undefined) {
+        return null;
+    }
+    const what = existing.kind === "wp" ? "Watchpoint" : "Breakpoint";
+    return `${what} at ${at.toString()} already exists`;
 }
 
 // give the debug register slot back when it cannot be armed
