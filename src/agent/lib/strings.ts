@@ -17,39 +17,42 @@ function parseOptions(options: any) {
     }
     return opts;
 }
-export default function parseStrings(data: any, options: any) {
+export interface StringHit {
+    base: NativePointer;
+    text: string;
+}
+
+export default function parseStrings(
+    data: number[],
+    options: any,
+): StringHit[] {
     const opt = parseOptions(options);
-    const strs: any[] = []; // {base, text}
-    let str = "";
-    let off = 0;
-    let cur = 0;
-    function flush() {
-        if (str.length > opt.minLength && str.length < opt.maxLength) {
-            let valid = true;
-            if (opt.filter && !isValidString(str)) {
-                valid = false;
-            }
-            if (opt.urls && !isValidURL(str)) {
-                valid = false;
-            }
-            if (valid) {
-                strs.push({ base: opt.base.add(cur), text: str });
+    const strs: StringHit[] = [];
+    // offset of the current run of printable chars, -1 when there is none
+    let start = -1;
+    function flush(end: number) {
+        const len = end - start;
+        if (start !== -1 && len > opt.minLength && len < opt.maxLength) {
+            const text = String.fromCharCode(...data.slice(start, end));
+            if (
+                (!opt.filter || isValidString(text)) &&
+                (!opt.urls || isValidURL(text))
+            ) {
+                strs.push({ base: opt.base.add(start), text });
             }
         }
-        str = "";
+        start = -1;
     }
-    data.forEach((ch: number) => {
+    data.forEach((ch, off) => {
         if (isPrintable(ch)) {
-            if (str === "") {
-                cur = off;
+            if (start === -1) {
+                start = off;
             }
-            str += String.fromCharCode(ch);
         } else {
-            flush();
+            flush(off);
         }
-        off++;
     });
-    flush();
+    flush(data.length);
     return strs;
 }
 
