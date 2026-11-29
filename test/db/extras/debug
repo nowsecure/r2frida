@@ -67,3 +67,26 @@ hello
 1
 EOF
 RUN
+
+NAME=di and dif can hook the same address again
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:eval globalThis.rhCb=new NativeCallback(function(a){return a},"pointer",["pointer"]),globalThis.rhFn=new NativeFunction(globalThis.rhCb,"pointer",["pointer"]),""
+f rhcb=`:eval globalThis.rhCb.toString()`
+:di0 `?v rhcb`~!undefined
+:di1 `?v rhcb`~!undefined
+:eval globalThis.rhFn(ptr(41)).toInt32()
+:dir `?v rhcb`~!Reverted
+:dif0 `?v rhcb`~!undefined
+:dif1 `?v rhcb`~!undefined
+:eval globalThis.rhFn(ptr(41)).toInt32()
+:di-*~!Reverted
+EOF
+EXPECT=<<EOF
+1
+undefined
+1
+undefined
+EOF
+RUN

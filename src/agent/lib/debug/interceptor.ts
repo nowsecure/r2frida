@@ -7,6 +7,10 @@ import {
 } from "../java/index.js";
 import { getPtr } from "../utils.js";
 
+// hooks installed by di and dif, keyed by address
+const replacedTargets = new Set<string>();
+const attachedListeners = new Map<string, InvocationListener>();
+
 function interceptHelp(args: string[]): string {
     return "Usage: di[0,1,-1,s,v] [addr] : intercept function method and replace the return value.\n" +
         "di0 0x808080  # when program calls this address, the original function is not called, then return value is replaced.\n" +
@@ -118,6 +122,8 @@ function _interceptRet(target: any, value: any, retval?: NativePointer) {
     const funcPtr = getPtr(target);
     const ret = retval ?? _retPointer(value);
     const useCmd = config.getString("hook.usecmd");
+    Interceptor.revert(funcPtr);
+    replacedTargets.add(funcPtr.toString());
     Interceptor.replace(
         funcPtr,
         new NativeCallback(
@@ -153,7 +159,8 @@ function _interceptFunRet(
     }
     const p = getPtr(target);
     const ret = retval ?? _retPointer(value);
-    Interceptor.attach(p, {
+    attachedListeners.get(p.toString())?.detach();
+    const listener = Interceptor.attach(p, {
         onLeave(retval) {
             traceEmit(
                 `Target: ${target.toString()} was called, intercepting return value.`,
@@ -161,6 +168,7 @@ function _interceptFunRet(
             retval.replace(ret);
         },
     });
+    attachedListeners.set(p.toString(), listener);
 }
 
 export function interceptDetachAll(args: string[]) {
