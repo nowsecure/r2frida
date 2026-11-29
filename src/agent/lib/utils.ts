@@ -286,10 +286,10 @@ export function autoType(args: string[]) {
             nfArgsData.push(buf);
         } else if (args[i].endsWith("f")) {
             nfArgs.push("float");
-            nfArgsData.push(0.0 + args[i]);
+            nfArgsData.push(parseFloat(args[i]));
         } else if (args[i].endsWith("F")) {
             nfArgs.push("double");
-            nfArgsData.push(0.0 + args[i]);
+            nfArgsData.push(parseFloat(args[i]));
         } else if (+args[i] > 0 || args[i] === "0") {
             nfArgs.push("int");
             nfArgsData.push(+args[i]);
