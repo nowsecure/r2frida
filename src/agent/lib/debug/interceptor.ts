@@ -35,73 +35,55 @@ function interceptFunHelp(args: string[]): string {
 }
 
 export function interceptRetString(args: string[]) {
-    const target = args[0];
-    return _interceptRet(target, args[1], true);
+    return _interceptRet(args[0], args[1], true);
 }
 
 export function interceptRetFalse(args: string[]) {
-    const target = args[0];
-    return _interceptRet(target, false);
+    return _interceptRet(args[0], false);
 }
 
 export function interceptRetTrue(args: string[]) {
-    const target = args[0];
-    return _interceptRet(target, true);
+    return _interceptRet(args[0], true);
 }
 
 export function interceptRet0(args: string[]) {
-    const target = args[0];
-    return _interceptRet(target, 0);
+    return _interceptRet(args[0], 0);
 }
 
 export function interceptRet1(args: string[]) {
-    const target = args[0];
-    return _interceptRet(target, 1);
+    return _interceptRet(args[0], 1);
 }
 
 export function interceptRetInt(args: string[]) {
-    const target = args[0];
-    return _interceptRet(target, args[1]);
+    return _interceptRet(args[0], args[1]);
 }
 
 export function interceptRet_1(args: string[]) {
-    const target = args[0];
-    return _interceptRet(target, -1);
+    return _interceptRet(args[0], -1);
 }
 
 export function interceptRetVoid(args: string[]) {
-    const target = args[0];
-    return _interceptRet(target, null);
+    return _interceptRet(args[0], null);
 }
 
 export function interceptFunRetString(args: string[]) {
-    const target = args[0];
-    const paramTypes = args[2];
-    return _interceptFunRet(target, args[1], paramTypes, true);
+    return _interceptFunRet(args[0], args[1], args[2], true);
 }
 
 export function interceptFunRet0(args: string[]) {
-    const target = args[0];
-    const paramTypes = args[1];
-    return _interceptFunRet(target, 0, paramTypes);
+    return _interceptFunRet(args[0], 0, args[1]);
 }
 
 export function interceptFunRet1(args: string[]) {
-    const target = args[0];
-    const paramTypes = args[1];
-    return _interceptFunRet(target, 1, paramTypes);
+    return _interceptFunRet(args[0], 1, args[1]);
 }
 
 export function interceptFunRetInt(args: string[]) {
-    const target = args[0];
-    const paramTypes = args[2];
-    return _interceptFunRet(target, args[1], paramTypes);
+    return _interceptFunRet(args[0], args[1], args[2]);
 }
 
 export function interceptFunRet_1(args: string[]) {
-    const target = args[0];
-    const paramTypes = args[1];
-    return _interceptFunRet(target, -1, paramTypes);
+    return _interceptFunRet(args[0], -1, args[1]);
 }
 
 type RetValue = string | number | boolean | null;
