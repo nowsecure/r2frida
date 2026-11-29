@@ -155,10 +155,11 @@ export function listMallocRangesR2(args: string[]): string {
         .map((_) => "f chunk." + _.base + " " + _.size + " " + _.base).join(
             "\n",
         );
-    return chunks + _squashRanges(listMallocRangesJson())
+    const heaps = _squashRanges(listMallocRangesJson())
         .map((_) => "f heap." + _.base + " " + _.size + " " + _.base).join(
             "\n",
         );
+    return chunks + "\n" + heaps + "\n";
 }
 
 export function listMallocMaps(args: string[]): string {

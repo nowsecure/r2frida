@@ -1,0 +1,10 @@
+NAME=dmh* puts each flag on its own line
+FILE=frida://0
+TIMEOUT=60
+CMDS=<<EOF
+:dmh*~heap~?chunk
+EOF
+EXPECT=<<EOF
+0
+EOF
+RUN
