@@ -260,12 +260,7 @@ function _searchValueJson(width: number, args: string[]): SearchHit[] {
         return [];
     }
     // little endian, as documented in the /v help
-    let pattern = "";
-    for (let i = 0; i < width; i++) {
-        const byte = value.shr(i * 8).and(0xff).toInt32();
-        pattern += (byte < 16 ? "0" : "") + byte.toString(16);
-    }
-    return searchHexJson(pattern);
+    return searchHexJson(byteArrayToHex(renderEndian(value, false, width)));
 }
 
 function _getReadableHitsToString(hits: SearchHit[]): string {

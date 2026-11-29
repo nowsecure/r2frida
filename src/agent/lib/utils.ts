@@ -108,14 +108,11 @@ export function renderEndian(
     value: NativePointer,
     bigEndian: boolean,
     width: number,
-): NativePointer[] {
-    const bytes = [];
-    for (let i = 0; i !== width; i++) {
-        if (bigEndian) {
-            bytes.push(value.shr(width - i - 1).and(0xff));
-        } else {
-            bytes.push(value.shr(i).and(0xff));
-        }
+): number[] {
+    const bytes: number[] = [];
+    for (let i = 0; i < width; i++) {
+        const shift = bigEndian ? width - i - 1 : i;
+        bytes.push(value.shr(shift * 8).and(0xff).toInt32());
     }
     return bytes;
 }
