@@ -166,11 +166,10 @@ export function listMallocMaps(args: string[]): string {
     const heaps = _squashRanges(listMallocRangesJson());
     function inRange(memoryRange: RangeDetails) {
         for (const heap of heaps) {
+            // the map overlaps the heap range
             if (
-                memoryRange.base.compare(heap.base) >= 0 &&
-                memoryRange.base.add(memoryRange.size).compare(
-                    heap.base.add(heap.size),
-                )
+                memoryRange.base.compare(heap.base.add(heap.size)) < 0 &&
+                memoryRange.base.add(memoryRange.size).compare(heap.base) > 0
             ) {
                 return true;
             }
