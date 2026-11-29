@@ -80,7 +80,7 @@ export function searchJson(args: string[]): SearchHit[] {
 }
 
 export function searchStrings(args: string[]): string {
-    const hits = searchStringsJson(args.join(""));
+    const hits = searchStringsJson(args);
     return _getReadableHitsToString(hits);
 }
 
@@ -147,7 +147,9 @@ class StringFinder {
     }
 }
 
-export function searchStringsJson(args: string): SearchHit[] {
+export function searchStringsJson(args: string[]): SearchHit[] {
+    const minLen = args.length > 0 ? parseInt(args[0], 10) : 9;
+    const maxLen = args.length > 1 ? parseInt(args[1], 10) : 128;
     const prefix = "hit";
     const searchHits: SearchHit[] = [];
     const fromAddress = new NativePointer(config.getString("search.from"));
@@ -164,7 +166,7 @@ export function searchStringsJson(args: string): SearchHit[] {
         const rangeStr = `[${padPointer(range.address)}-${
             padPointer(range.address.add(range.size))
         }]`;
-        const sf = new StringFinder(9, 128);
+        const sf = new StringFinder(minLen, maxLen);
         let offset = 0;
         while (offset < range.size) {
             const size = Math.min(blockSize, range.size - offset);

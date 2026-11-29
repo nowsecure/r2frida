@@ -102,3 +102,22 @@ EXPECT=<<EOF
 TS_ZE_END_STRING
 EOF
 RUN
+
+NAME=string search honors minlen and maxlen
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e search.quiet=true
+:eval globalThis.tsZmBuffer=Memory.alloc(2*Process.pageSize),globalThis.tsZmBuffer.writeByteArray(new Uint8Array(2*Process.pageSize)),globalThis.tsZmBuffer.add(16).writeUtf8String("TS_ZM_SHORT"),globalThis.tsZmBuffer.add(64).writeUtf8String("TS_ZM_LONGER_STRING"),globalThis.tsZmRange=Process.getRangeByAddress(globalThis.tsZmBuffer),""
+s `:eval parseInt(globalThis.tsZmBuffer.toString(),16)`
+:e search.in=current
+:e search.from=`:eval parseInt(globalThis.tsZmRange.base.toString(),16)`
+:e search.to=`:eval parseInt(globalThis.tsZmRange.base.add(globalThis.tsZmRange.size).toString(),16)`
+:/z 15~TS_ZM_[2]
+:/z 5 12~TS_ZM_[2]
+EOF
+EXPECT=<<EOF
+TS_ZM_LONGER_STRING
+TS_ZM_SHORT
+EOF
+RUN
