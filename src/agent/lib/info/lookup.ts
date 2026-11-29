@@ -166,24 +166,21 @@ export function lookupSymbolJson(args: string[]) {
             }
             moduleName = res[0].name;
         }
-        let address = ptr(0);
-        const m = Process.getModuleByName(moduleName).enumerateSymbols().filter(
-            function (s) {
-                if (s.name === symbolName) {
-                    address = s.address;
-                }
-            },
-        );
+        const sym = Process.getModuleByName(moduleName).enumerateSymbols()
+            .find((s) => s.name === symbolName);
+        if (sym === undefined) {
+            return [];
+        }
         return [{
             library: moduleName,
             name: symbolName,
-            address: address,
+            address: sym.address,
         }];
     } else {
         const [symbolName] = args;
         const res = utils.getPtr(symbolName);
         const mod = _getModuleAt(res);
-        if (res) {
+        if (!res.isNull()) {
             return [{
                 library: mod ? mod.name : "unknown",
                 name: symbolName,

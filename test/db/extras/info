@@ -30,3 +30,16 @@ EXPECT=<<EOF
 0
 EOF
 RUN
+
+NAME=isa of a missing symbol finds nothing
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:isaj r2f_missing_symbol
+:isa r2f_missing_symbol~?
+EOF
+EXPECT=<<EOF
+[]
+0
+EOF
+RUN
