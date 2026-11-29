@@ -200,7 +200,7 @@ export function traceJava(klassName: string, method: string): void {
                     let msg =
                         `[JAVA TRACE][${traceMessage.timestamp}] ${klassName}:${method} - args: ${
                             JSON.stringify(traceMessage.values)
-                        }. Return value: ${res.toString()}`;
+                        }. Return value: ${res}`;
                     if (config.getBoolean("hook.backtrace")) {
                         msg += ` backtrace: \n${
                             traceMessage.backtrace.toString().split(",").join(
