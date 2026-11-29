@@ -235,13 +235,25 @@ export function traceHere() {
     };
     traceListener.listener = Interceptor.attach(at, function () {
         traceListener.hits++;
-        const bt = Thread.backtrace(this.context).map(
-            DebugSymbol.fromAddress,
-        );
-        console.log(
-            "Trace here probe hit at " + address + "::" + name + "\n\t" +
-                bt.join("\n\t"),
-        );
+        const traceMessage: any = {
+            source: "dt.",
+            address: at,
+            name: name,
+            timestamp: new Date(),
+            backtrace: Thread.backtrace(this.context).map((b) =>
+                DebugSymbol.fromAddress(b).toString()
+            ),
+        };
+        if (config.getString("hook.output") === "json") {
+            log.traceEmit(JSON.stringify(traceMessage));
+        } else {
+            const useTimestamp = config.getBoolean("hook.time");
+            const tss = useTimestamp ? `[${traceMessage.timestamp}]` : "";
+            log.traceEmit(
+                `[dt.]${tss} ${at} ${name}\n\t` +
+                    traceMessage.backtrace.join("\n\t"),
+            );
+        }
     });
     traceListeners.push(traceListener);
     return "";

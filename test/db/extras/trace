@@ -122,3 +122,24 @@ EXPECT=<<EOF
 There's already a trace in here
 EOF
 RUN
+
+NAME=dt. hits go to the trace log
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:dtl-*
+:eval globalThis.thCb=new NativeCallback(function(a){return a+1},"int",["int"]),globalThis.thFn=new NativeFunction(globalThis.thCb,"int",["int"]),""
+s `:eval globalThis.thCb.toString()`
+:dt.
+:e hook.output=json
+:eval globalThis.thFn(41),""
+:dtl~?dt.
+:dtlj~?source
+:dtl-*
+:dt-*
+EOF
+EXPECT=<<EOF
+1
+1
+EOF
+RUN
