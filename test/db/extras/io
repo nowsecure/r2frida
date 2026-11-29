@@ -111,3 +111,24 @@ EXPECT=<<EOF
 0
 EOF
 RUN
+
+NAME=o of a missing file restores normal io
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+.:i*
+f m0=`pv4 @ r2f.modulebase`
+!rm -f /tmp/r2frida-ts02.bin
+!touch /tmp/r2frida-ts02.bin
+:o /tmp/r2frida-ts02.bin~!IO
+:o /nonexistent/r2frida-ts02.bin~?ERROR
+s 0
+?vi `pv4 @ r2f.modulebase`-m0
+:o-~!IO
+!rm -f /tmp/r2frida-ts02.bin
+EOF
+EXPECT=<<EOF
+1
+0
+EOF
+RUN

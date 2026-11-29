@@ -301,7 +301,10 @@ class IOFileManager {
             fd = this.symbols.open(pathPtr, O_RDONLY);
         }
 
-        if (fd < 0) return `ERROR: cannot open ${path}`;
+        if (fd < 0) {
+            this.closeFile();
+            return `ERROR: cannot open ${path}`;
+        }
 
         this.currentFd = fd;
         this.currentPath = path;
