@@ -22,7 +22,7 @@ function interceptFunHelp(args: string[]): string {
 
 export function interceptRetString(args: string[]) {
     const target = args[0];
-    return _interceptRet(target, args[1]);
+    return _interceptRet(target, args[1], Memory.allocUtf8String(args[1]));
 }
 
 export function interceptRetFalse(args: string[]) {
@@ -90,7 +90,18 @@ export function interceptFunRet_1(args: string[]) {
     return _interceptFunRet(target, -1, paramTypes);
 }
 
-function _interceptRet(target: any, value: any) {
+// value returned by the replaced function, computed once outside the hook
+function _retPointer(value: any): NativePointer {
+    if (value === null || value === false) {
+        return ptr(0);
+    }
+    if (value === true) {
+        return ptr(1);
+    }
+    return ptr(value);
+}
+
+function _interceptRet(target: any, value: any, retval?: NativePointer) {
     if (target.startsWith("java:")) {
         try {
             const javaTarget = parseTargetJavaExpression(target);
@@ -100,18 +111,19 @@ function _interceptRet(target: any, value: any) {
         }
     }
     const funcPtr = getPtr(target);
+    const ret = retval ?? _retPointer(value);
     const useCmd = config.getString("hook.usecmd");
     Interceptor.replace(
         funcPtr,
         new NativeCallback(
             function () {
                 traceEmit(
-                    `Intercept return for ${target.toString()} with ${value.toString()}`,
+                    `Intercept return for ${target.toString()} with ${value}`,
                 );
                 if (useCmd.length > 0) {
                     console.log("[r2cmd]" + useCmd);
                 }
-                return ptr(value);
+                return ret;
             },
             "pointer",
             ["pointer"],

@@ -22,3 +22,32 @@ EXPECT=<<EOF
 1
 EOF
 RUN
+
+NAME=di hooks return booleans, void and strings
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:eval globalThis.diCb=new NativeCallback(function(a){return a+1},"pointer",["pointer"]),globalThis.diFn=new NativeFunction(globalThis.diCb,"pointer",["pointer"]),""
+f dicb=`:eval globalThis.diCb.toString()`
+:dibt `?v dicb`
+:eval globalThis.diFn(ptr(41)).toInt32()
+:dir `?v dicb`~?Reverted
+:div `?v dicb`
+:eval globalThis.diFn(ptr(41)).toInt32()
+:dir `?v dicb`~?Reverted
+:dis `?v dicb` hello
+:eval globalThis.diFn(ptr(41)).readUtf8String()
+:di-*~?Reverted
+EOF
+EXPECT=<<EOF
+undefined
+1
+1
+undefined
+0
+1
+undefined
+hello
+1
+EOF
+RUN
