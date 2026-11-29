@@ -384,6 +384,7 @@ export class IOSPathTransform extends PathTransform {
             "com.apple.security.application-groups",
         );
         const ids = this.api.SecTaskCopyValueForEntitlement(task, key, NULL);
+        this.api.CFRelease(task);
         if (ids.isNull()) {
             return [];
         }
