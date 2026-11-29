@@ -6,7 +6,7 @@ import {
 } from "../java/index.js";
 import { getPackageName } from "../java/android.js";
 import { searchInstancesJson } from "../search.js";
-import { padPointer } from "../utils.js";
+import { padPointer, sanitizeString } from "../utils.js";
 import { r2frida } from "../../plugin.js";
 import ObjC from "frida-objc-bridge";
 import Java from "frida-java-bridge";
@@ -303,7 +303,8 @@ export function listClassesR2(args: string[]) {
         })
         .join("\n") + "\n";
     function flagName(m: string) {
-        return "sym.objc." + className + "." + m.replace(/^[-+] /, "");
+        return "sym.objc." +
+            sanitizeString(className + "." + m.replace(/^[-+] /, ""));
     }
 }
 
