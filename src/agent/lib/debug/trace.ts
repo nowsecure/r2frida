@@ -248,19 +248,20 @@ export function traceJson(args: string[]) {
         traceReal(args[0]);
         return;
     }
+    const messages: any[] = [];
     return new Promise(function (resolve, reject) {
         (function pull() {
             const arg = args.pop();
             if (arg === undefined) {
-                return resolve("");
+                return resolve(messages.filter(Boolean).join("\n"));
             }
             const narg = utils.getPtr(arg);
             if (!narg.isNull()) {
-                traceReal(arg, narg.toString());
+                messages.push(traceReal(arg, narg.toString()));
                 pull();
             } else {
                 expr.numEval(arg).then(function (at: any) {
-                    console.error(traceReal(arg, at.toString()));
+                    messages.push(traceReal(arg, at.toString()));
                     pull();
                 }).catch(reject);
             }
