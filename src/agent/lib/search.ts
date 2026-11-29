@@ -120,7 +120,7 @@ class StringFinder {
 
     possibleEndOfString() {
         const strlen = this.curstr.length;
-        if (strlen >= this.minLen && strlen <= this.maxLen) {
+        if (strlen > 0 && strlen >= this.minLen && strlen <= this.maxLen) {
             this.results.push({
                 address: this.curaddr,
                 content: this.curstr,
@@ -137,7 +137,7 @@ class StringFinder {
                 this.curaddr = cur;
             }
             this.curstr += String.fromCharCode(char);
-        } else if (char == 0) {
+        } else {
             this.possibleEndOfString();
         }
     }

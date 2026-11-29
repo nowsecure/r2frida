@@ -67,3 +67,21 @@ EXPECT=<<EOF
 hit0_0
 EOF
 RUN
+
+NAME=string search splits strings at non printable bytes
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e search.quiet=true
+:eval globalThis.tsZnBuffer=Memory.alloc(2*Process.pageSize),globalThis.tsZnBuffer.writeByteArray(new Uint8Array(2*Process.pageSize)),globalThis.tsZnBuffer.add(16).writeUtf8String("TS_ZN_AAAA\x01TS_ZN_BBBB"),globalThis.tsZnRange=Process.getRangeByAddress(globalThis.tsZnBuffer),""
+s `:eval parseInt(globalThis.tsZnBuffer.toString(),16)`
+:e search.in=current
+:e search.from=`:eval parseInt(globalThis.tsZnRange.base.toString(),16)`
+:e search.to=`:eval parseInt(globalThis.tsZnRange.base.add(globalThis.tsZnRange.size).toString(),16)`
+:/z~TS_ZN_[2]
+EOF
+EXPECT=<<EOF
+TS_ZN_AAAA
+TS_ZN_BBBB
+EOF
+RUN
