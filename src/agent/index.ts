@@ -64,16 +64,13 @@ import { PutsFunction, r2frida } from "./plugin.js";
 
 function r2pipe2(arg: string) {
     const query = JSON.parse(arg);
-    const cmd = query.cmd;
-    const res: any = perform({ command: cmd });
-    const reply = (r: any) => {
-        const objres = {
-            res: r[0].value,
-            code: 0,
-        };
-        return [{ value: JSON.stringify(objres) }, null];
-    };
-    return isPromise(res) ? res.then(reply) : reply(res);
+    return thenOrNow(
+        perform({ command: query.cmd }),
+        (r): RequestReply => {
+            const objres = { res: r[0].value, code: 0 };
+            return [{ value: JSON.stringify(objres) }, null];
+        },
+    );
 }
 
 const commandHandlers = {
@@ -653,6 +650,14 @@ function isPromise<T>(value: any): value is Promise<T> {
         typeof value.then === "function";
 }
 
+// call fn with the value, or with the result once the promise resolves
+function thenOrNow<T, R>(
+    value: T | Promise<T>,
+    fn: (v: T) => R,
+): R | Promise<R> {
+    return isPromise<T>(value) ? value.then(fn) : fn(value);
+}
+
 function getHelpMessage(prefix: string): string {
     return Object.keys(commandHandlers).sort()
         .filter((k) => {
@@ -701,7 +706,7 @@ function getHelpMessage(prefix: string): string {
         }).join("\n");
 }
 
-function perform(params: any) {
+function perform(params: any): RequestReply | Promise<RequestReply> {
     let { command } = params;
 
     if (command.startsWith("!!")) {
@@ -927,9 +932,8 @@ r2frida.emit = log.traceEmit;
 r2frida.module = "";
 r2frida.puts = initializePuts();
 r2frida.cmd = (cmd: string) => {
-    const res: any = perform({ command: cmd });
     // async commands (like :i) resolve to their output
-    return isPromise(res) ? res.then((r: any) => r[0].value) : res[0].value;
+    return thenOrNow(perform({ command: cmd }), (r) => r[0].value);
 };
 (globalThis as any).dump = function (x: any) {
     console.log(JSON.stringify(x, null, 2));
