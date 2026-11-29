@@ -255,7 +255,7 @@ export function traceJson(args: string[]) {
                 return resolve("");
             }
             const narg = utils.getPtr(arg);
-            if (narg) {
+            if (!narg.isNull()) {
                 traceReal(arg, narg.toString());
                 pull();
             } else {

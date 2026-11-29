@@ -10,3 +10,17 @@ EXPECT=<<EOF
 1
 EOF
 RUN
+
+NAME=dt resolves r2 flags
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+f myfn=`:isa getpid`
+:dt myfn
+:dtq~?myfn
+:dt-*
+EOF
+EXPECT=<<EOF
+1
+EOF
+RUN
