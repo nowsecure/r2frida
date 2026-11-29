@@ -67,7 +67,7 @@ export function lookupExportR2(args: string[]) {
             ["f", "sym." + name, "=", address].join(" ")
         )
         .join("\n");
-    return "fs symbols\n" + exports + "\nfs-";
+    return "fs+symbols\n" + exports + "\nfs-";
 }
 
 export function lookupExportJson(args: string[]): ExportType[] {

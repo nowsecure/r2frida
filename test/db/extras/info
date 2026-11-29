@@ -56,3 +56,18 @@ EXPECT=<<EOF
 1
 EOF
 RUN
+
+NAME=is* keeps the current flagspace
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+fs foo
+.:is*
+f r2fx=1
+fs foo
+f~r2fx?
+EOF
+EXPECT=<<EOF
+1
+EOF
+RUN

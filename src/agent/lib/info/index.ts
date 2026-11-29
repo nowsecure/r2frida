@@ -799,7 +799,7 @@ export function listAllSymbolsR2(args: string[]) {
     if (symbols === "") {
         return "";
     }
-    return "fs symbols\n" + symbols + "\nfs-";
+    return "fs+symbols\n" + symbols + "\nfs-";
 }
 
 export function listSymbols(args: string[]) {
@@ -821,7 +821,7 @@ export function listSymbolsR2(args: string[]) {
     if (symbols === "") {
         return "";
     }
-    return "fs symbols\n" + symbols + "\nfs-";
+    return "fs+symbols\n" + symbols + "\nfs-";
 }
 
 export function listSymbolsJson(args: string[]) {
