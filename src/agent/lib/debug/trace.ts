@@ -575,11 +575,16 @@ function _parseTraceLog(l: any): any {
     return null;
 }
 
-export function traceLogDump() {
+// format the json trace logs, plain text messages are kept as is
+function _dumpLogs(format: (o: any) => string): string {
     return log.logs.map((l) => {
         const o = _parseTraceLog(l);
-        return (o === null) ? l : _tracelogToString(o);
+        return (o === null) ? l : format(o);
     }).join("\n") + "\n";
+}
+
+export function traceLogDump() {
+    return _dumpLogs(_tracelogToString);
 }
 
 export function traceLogDumpR2() {
@@ -603,20 +608,14 @@ export function traceLogDumpR2() {
 }
 
 export function traceLogDumpQuiet() {
-    return log.logs.map((l) => {
-        const o = _parseTraceLog(l);
-        if (o === null) {
-            return l;
-        }
-        const { address, timestamp } = o;
-        return [
+    return _dumpLogs(({ address, timestamp }) =>
+        [
             address,
             timestamp,
             _traceCountFromAddress(address),
             _traceNameFromAddress(address),
-        ].join(" ");
-    })
-        .join("\n") + "\n";
+        ].join(" ")
+    );
 }
 
 export function traceLogDumpJson() {
