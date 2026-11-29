@@ -290,7 +290,7 @@ export function listEntrypointSymbols(args: string[]): string {
                     exp.name.startsWith("JNI_OnLoad")
                 ) {
                     symbols.push({
-                        name: "entry.jni." + exp.name,
+                        name: "jni." + exp.name,
                         address: exp.address.toString(),
                     });
                 }
@@ -322,9 +322,6 @@ export function listEntrypointSymbols(args: string[]): string {
                 }
             });
         });
-    } else {
-        console.log("This command is only available on darwin.");
-        return "";
     }
 
     if (symbols.length === 0) {
