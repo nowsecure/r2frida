@@ -94,3 +94,17 @@ EXPECT=<<EOF
 0
 EOF
 RUN
+
+NAME=dtl* keeps non ascii trace logs
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:dtl-*
+:eval r2frida.emit("caf\u00e9"),""
+:dtl*
+:dtl-*
+EOF
+EXPECT=<<EOF
+T base64:ImNhZlx1MDBlOSI=
+EOF
+RUN

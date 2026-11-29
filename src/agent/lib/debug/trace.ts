@@ -591,18 +591,18 @@ export function traceLogDump() {
 export function traceLogDumpR2() {
     let res = "";
     for (const l of log.logs) {
-        const s = "" + _traceNameFromAddress(l.address) + ": ";
-        const input = JSON.stringify(l);
-        const binput = Uint8Array.from(
-            input.split("").map((x) => {
-                return x.charCodeAt(0);
-            }),
+        // escape non ascii chars to keep one byte per char
+        const input = JSON.stringify(l).replace(
+            /[\u0080-\uffff]/g,
+            (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"),
         );
-        const bytes = Uint8Array.from(binput);
-        const data = fromByteArray(bytes);
-        res += `T base64:${data} \n`;
-        if (l.script) {
-            res += l.script;
+        const bytes = Uint8Array.from(
+            input.split("").map((x) => x.charCodeAt(0)),
+        );
+        res += `T base64:${fromByteArray(bytes)}\n`;
+        const o = _parseTraceLog(l);
+        if (o !== null && o.script) {
+            res += o.script;
         }
     }
     return res;
