@@ -108,3 +108,17 @@ EXPECT=<<EOF
 T base64:ImNhZlx1MDBlOSI=
 EOF
 RUN
+
+NAME=dt. reports a duplicated trace
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+s `:isa getpid`
+:dt.
+:dt.
+:dt-*
+EOF
+EXPECT=<<EOF
+There's already a trace in here
+EOF
+RUN
