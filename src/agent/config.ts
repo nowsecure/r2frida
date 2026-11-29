@@ -346,7 +346,7 @@ export function evalConfig(args: string[]) {
         const [k, v] = [kv[0].trim(), kv[1].trim()];
         if (get(k) !== undefined) {
             if (v === "?") {
-                return helpFor(kv[0]);
+                return helpFor(k);
             }
             set(k, v);
         } else {

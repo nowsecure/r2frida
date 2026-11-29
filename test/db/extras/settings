@@ -83,3 +83,14 @@ Invalid value for hook.verbose
 false
 EOF
 RUN
+
+NAME=e help with spaces around the equal sign
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e hook.time = ?~?No help
+EOF
+EXPECT=<<EOF
+0
+EOF
+RUN
