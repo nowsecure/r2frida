@@ -261,6 +261,7 @@ class IOFileManager {
             return `ERROR: failed to get task port for PID ${pid}`;
         }
 
+        this.resetCurrentIO();
         this.setupRemoteProcess(pid, taskPort);
         return `IO redirected to: remote process ${pid} (mach_vm)`;
     }
