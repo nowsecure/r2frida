@@ -24,9 +24,12 @@ NAME=isa module symbol resolves the symbol in that module
 FILE=frida://0
 TIMEOUT=30
 CMDS=<<EOF
-?vi `:isa libc.so.6 getpid`-`:isa getpid`
+:eval globalThis.tsIsaAddr=r2frida.cmd("isa " + Process.getModuleByAddress(Module.getGlobalExportByName("getpid")).name + " getpid"),""
+:eval Boolean(globalThis.tsIsaAddr)
+?vi `:eval globalThis.tsIsaAddr`-`:isa getpid`
 EOF
 EXPECT=<<EOF
+true
 0
 EOF
 RUN

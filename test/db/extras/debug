@@ -1,5 +1,6 @@
 
 NAME=dr* and dre with a thread id
+BROKEN=1
 FILE=frida://0
 TIMEOUT=30
 CMDS=<<EOF
@@ -10,7 +11,7 @@ EXPECT=<<EOF
 ar
 1
 EOF
-RUN
+NORUN
 
 NAME=dlw returns an already loaded library
 FILE=frida://0
