@@ -121,3 +121,20 @@ TS_ZM_LONGER_STRING
 TS_ZM_SHORT
 EOF
 RUN
+
+NAME=hex search in json
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e search.quiet=true
+:eval globalThis.tsXjBuffer=Memory.alloc(2*Process.pageSize),globalThis.tsXjBuffer.writeByteArray(new Uint8Array(2*Process.pageSize)),globalThis.tsXjBuffer.add(16).writeByteArray([0xde,0xad,0xc0,0xde,0x13,0x37,0x42,0x99]),globalThis.tsXjRange=Process.getRangeByAddress(globalThis.tsXjBuffer),""
+s `:eval parseInt(globalThis.tsXjBuffer.toString(),16)`
+:e search.in=current
+:e search.from=`:eval parseInt(globalThis.tsXjRange.base.toString(),16)`
+:e search.to=`:eval parseInt(globalThis.tsXjRange.base.add(globalThis.tsXjRange.size).toString(),16)`
+:/xj deadc0de13374299~?deadc0de13374299
+EOF
+EXPECT=<<EOF
+1
+EOF
+RUN

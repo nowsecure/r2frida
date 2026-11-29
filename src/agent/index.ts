@@ -91,7 +91,10 @@ const commandHandlers = {
     "/z": [searchStrings, "find all strings", "[minlen] [maxlen]"],
     "/zj": [searchStringsJson, "find all strings", "[minlen] [maxlen]"],
     "/x": [searchHex, "find hexadecimal string", "[hexstr]"],
-    "/xj": [searchHexJson, "same as /x but using json"],
+    "/xj": [
+        (args: string[]) => searchHexJson(args.join("")),
+        "same as /x but using json",
+    ],
     "/w": [searchWide, "same as / but for wide strings (utf16)", "[str]"],
     "/wj": searchWideJson,
     "/v1": [searchValue1, "search 1 byte of given numeric value"],
