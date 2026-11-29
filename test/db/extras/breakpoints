@@ -118,3 +118,50 @@ EXPECT=<<EOF
 Watchpoints only work on native code
 EOF
 RUN
+
+# The ARM64 function sets x0 to zero, takes CBZ over a MOV, adds 7, then returns.
+NAME=ds steps and re-arms a software breakpoint on ARM64
+REQUIRE=arm
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e dbg.hwbp=false
+:eval globalThis.stepTest=function(test){return Process.arch === "arm64" ? test() : true},""
+:eval stepTest(function(){return globalThis.stepCode=Memory.alloc(Process.pageSize),Memory.patchCode(stepCode,24,function(code){[0xd2800000,0xb4000040,0xd2800c60,0x91001c00,0xd65f03c0,0xd503201f].forEach(function(word,index){code.add(index*4).writeU32(word)})}),Memory.protect(stepCode,Process.pageSize,"r-x"),globalThis.stepFunction=new NativeFunction(stepCode,"int",[],{exceptions:"propagate"}),true})
+:eval globalThis.stepAt=function(offset){return r2frida.cmd("dr.").includes("pc : 0x"+stepCode.add(offset).toString(16).padStart(16,"0"))},""
+:eval stepTest(function(){return r2frida.cmd("db "+stepCode).endsWith(" set")})
+:eval stepTest(function(){return setTimeout(function(){globalThis.stepResult=stepFunction()},20),true})
+sleep 0.3
+:eval stepTest(function(){return stepAt(0)})
+:eval stepTest(function(){return r2frida.cmd("ds").includes(stepCode.add(4).toString())})
+:dc
+sleep 0.3
+:eval stepTest(function(){return stepAt(4)})
+:eval stepTest(function(){return r2frida.cmd("ds").includes(stepCode.add(12).toString())})
+:dc
+sleep 0.3
+:eval stepTest(function(){return stepAt(12)})
+:dc
+sleep 0.3
+:eval stepTest(function(){return stepResult === 7})
+:eval stepTest(function(){return setTimeout(function(){globalThis.stepResult=stepFunction()},20),true})
+sleep 0.3
+:eval stepTest(function(){return stepAt(0)})
+:eval stepTest(function(){return r2frida.cmd("db- "+stepCode).endsWith(" unset")})
+:dc
+EOF
+EXPECT=<<EOF
+true
+true
+true
+true
+true
+true
+true
+true
+true
+true
+true
+true
+EOF
+RUN

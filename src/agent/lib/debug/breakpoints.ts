@@ -1,6 +1,7 @@
 import config from "../../config.js";
 import { getPtr } from "../utils.js";
 import r2 from "../r2.js";
+import { nextArm64Address } from "./arm64-step.js";
 import {
     breakpointJsonObject,
     parseWatchpointSpec,
@@ -16,15 +17,19 @@ import {
 // under their single address.
 const breakpoints = new Map<string, Breakpoint>();
 let suspended = false;
-const stoppedContexts = new Map<number, CpuContext>();
+type StoppedThread = { context: CpuContext; breakpoint: Breakpoint | null };
+type Step = { source: StoppedThread; patch: CodePatch };
+const stoppedThreads = new Map<number, StoppedThread>();
+let currentStop: StoppedThread | null = null;
+let step: Step | null = null;
 export let currentThreadContext: CpuContext | null = null;
 
-function _refreshCurrentThreadContext(): void {
-    let last: CpuContext | null = null;
-    for (const ctx of stoppedContexts.values()) {
-        last = ctx;
+function _refreshCurrentStop(): void {
+    currentStop = null;
+    for (const stop of stoppedThreads.values()) {
+        currentStop = stop;
     }
-    currentThreadContext = last;
+    currentThreadContext = currentStop?.context ?? null;
 }
 
 // Hardware breakpoints and watchpoints share the same physical debug
@@ -71,6 +76,28 @@ initExceptionHandler();
 
 export function initExceptionHandler(): void {
     Process.setExceptionHandler(({ address, context, type }) => {
+        if (
+            step?.patch._applied && step.patch.address.equals(address) &&
+            (type === "breakpoint" || type === "single-step")
+        ) {
+            const bp = step.source.breakpoint;
+            step.patch.disable();
+            step = null;
+            if (bp?.enabled && breakpoints.get(bp.address.toString()) === bp) {
+                bp.setBreakpoint();
+            }
+            const threadId = Process.getCurrentThreadId();
+            _waitForResume(context, null, {
+                cmd: config.getString("cmd.bps"),
+                continue: false,
+                threadId,
+                message: config.getBoolean("cmd.hitinfo") ||
+                        config.getBoolean("hook.verbose")
+                    ? `Step at ${address} thread ${threadId}`
+                    : undefined,
+            });
+            return true;
+        }
         let hitAddress = address;
         let bp = breakpoints.get(hitAddress.toString());
         const x86Hit = _x86SoftwareBreakpointHit(address, context, type, bp);
@@ -112,49 +139,15 @@ export function initExceptionHandler(): void {
                 ["breakpoint", "single-step"].includes(type);
         }
         if (hasBreakpointHit) {
-            send({
-                name: "breakpoint-event",
-                stanza: _breakpointHitStanza(
-                    bp,
-                    hitAddress,
-                    addressHit,
-                    operandHit,
-                    type,
-                ),
-            });
-            let state = "stopped";
-            const stoppedTid = Process.getCurrentThreadId();
-            stoppedContexts.set(stoppedTid, context);
-            currentThreadContext = context;
-            do {
-                const op = recv(
-                    "breakpoint-action-" + stoppedTid,
-                    ({ action }) => {
-                        switch (action) {
-                            case "register-change":
-                                console.log("TODO1");
-                                break;
-                            case "resume":
-                                state = "running";
-                                stoppedContexts.delete(stoppedTid);
-                                _refreshCurrentThreadContext();
-                                if (bp.kind !== "sw") {
-                                    bp.unsetBreakpoint();
-                                }
-                                if (config.getBoolean("hook.verbose")) {
-                                    console.log("Continue thread(s).");
-                                }
-                                break;
-                            default:
-                                console.log(
-                                    "TODO: exceptionHandler: " + action,
-                                );
-                                break;
-                        }
-                    },
-                );
-                op.wait();
-            } while (state === "stopped");
+            const stanza = _breakpointHitStanza(
+                bp, hitAddress, addressHit, operandHit, type,
+            );
+            if (_waitForResume(context, bp, stanza)) {
+                return true;
+            }
+            if (bp.kind !== "sw" && breakpoints.get(bp.address.toString()) === bp) {
+                bp.unsetBreakpoint();
+            }
             if (bp.temporary) {
                 bp.removeAfterStep = true;
             }
@@ -172,6 +165,65 @@ export function initExceptionHandler(): void {
         }
         return true;
     });
+}
+
+function _waitForResume(
+    context: CpuContext,
+    bp: Breakpoint | null,
+    stanza: { threadId: number; [key: string]: unknown },
+): boolean {
+    const stop = { context, breakpoint: bp };
+    stoppedThreads.set(stanza.threadId, stop);
+    currentStop = stop;
+    currentThreadContext = context;
+    send({ name: "breakpoint-event", stanza });
+
+    let stepping = false;
+    for (;;) {
+        let resume = false;
+        recv("breakpoint-action-" + stanza.threadId, ({ action }) => {
+            if (action === "resume") {
+                resume = true;
+            } else {
+                console.log("TODO: exceptionHandler: " + action);
+            }
+        }).wait();
+        if (!resume) {
+            continue;
+        }
+        if (step?.source === stop) {
+            try {
+                step.patch.enable();
+                if (bp && breakpoints.get(bp.address.toString()) === bp) {
+                    if (bp.temporary) {
+                        _breakpointRemove(bp);
+                    } else {
+                        bp.unsetBreakpoint();
+                    }
+                }
+                stepping = true;
+            } catch (error) {
+                step.patch.disable();
+                step = null;
+                send({
+                    name: "breakpoint-event",
+                    stanza: {
+                        threadId: stanza.threadId,
+                        continue: false,
+                        message: `Could not arm step breakpoint: ${error}`,
+                    },
+                });
+                continue;
+            }
+        }
+        break;
+    }
+    stoppedThreads.delete(stanza.threadId);
+    _refreshCurrentStop();
+    if (config.getBoolean("hook.verbose")) {
+        console.log("Continue thread(s).");
+    }
+    return stepping;
 }
 
 // === command surface ========================================================
@@ -234,6 +286,10 @@ export function toggleWatchpoint(args: string[]): string | void {
 }
 
 export function breakpointUnsetAll(_: string[]): void {
+    if (step) {
+        step.patch.disable();
+        step = null;
+    }
     for (const bp of _unique(_isNativeBreakpoint)) {
         _breakpointRemove(bp);
     }
@@ -289,6 +345,43 @@ export function setBreakpointContinueUntil(
     }
     if (typeof result === "string") {
         return result;
+    }
+}
+
+export function breakpointStep(args: string[]): string {
+    if (args.length !== 0) {
+        return "Usage: :ds";
+    }
+    if (Process.arch !== "arm64") {
+        return "Instruction stepping is only supported on ARM64";
+    }
+    if (!currentStop || currentStop.breakpoint?.kind === "wp") {
+        return "Stop at a native breakpoint before stepping";
+    }
+    if (step) {
+        return "An instruction step is already pending";
+    }
+    const { context, breakpoint: bp } = currentStop;
+    const pc = context.pc;
+    try {
+        const instruction = (
+            bp?.kind === "sw" && bp.address.equals(pc)
+                ? bp.patches[0].insn
+                : Instruction.parse(pc)
+        ) as Arm64Instruction;
+        const next = nextArm64Address(instruction, context as Arm64CpuContext);
+        if (next.equals(pc) || next.isNull()) {
+            return `Cannot step to ${next}`;
+        }
+        const owner = breakpoints.get(next.toString());
+        // The stopped software breakpoint already reserves its fall-through.
+        if (owner && (owner !== bp || !owner.patches[1]?.address.equals(next))) {
+            return _addressTaken(next)!;
+        }
+        step = { source: currentStop, patch: new CodePatch(next) };
+        return `Step to ${next} with :dc.`;
+    } catch (error) {
+        return `Cannot prepare instruction step: ${error}`;
     }
 }
 
@@ -453,7 +546,7 @@ function _breakpointSet(
     const p2 = new CodePatch((p1.insn as any).next);
     // refuse to patch a location already occupied by another sw breakpoint's
     // patch, which would capture a live 0xcc as its "original" bytes
-    if (breakpoints.has(p2.address.toString())) {
+    if (_addressTaken(p2.address) !== null) {
         return `Breakpoint at ${p2.address.toString()} already exists`;
     }
     // no _targetThreads() here: sw breakpoints are code patches that apply to
@@ -496,6 +589,9 @@ function _watchpointSet(args: string[]): true | string {
 
 // breakpoints and watchpoints share the same map key
 function _addressTaken(at: NativePointer): string | null {
+    if (step?.patch.address.equals(at)) {
+        return `Step breakpoint at ${at} already exists`;
+    }
     const existing = breakpoints.get(at.toString());
     if (existing === undefined) {
         return null;

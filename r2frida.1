@@ -68,6 +68,11 @@ List or place breakpoints.
 .B :dc
 Continue breakpoints or resume a spawned process.
 .TP
+.B :ds
+Prepare to step one ARM64 instruction from a breakpoint stop.
+Use :dc to resume and stop at the next instruction. The step uses a
+process-wide software breakpoint.
+.TP
 .B :dx
 Call target symbol with given args.
 .RE

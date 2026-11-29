@@ -192,6 +192,10 @@ const commandHandlers = {
         breakpoints.breakpointContinue,
         "continue execution of the interrupted child",
     ],
+    ds: [
+        breakpoints.breakpointStep,
+        "prepare a one-instruction step on ARM64, then use :dc",
+    ],
     dcu: [
         breakpoints.setBreakpointContinueUntil,
         "continue execution until given address",
