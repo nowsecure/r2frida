@@ -1,6 +1,7 @@
 import {
     autoType,
     byteArrayToHex,
+    getExportByName,
     getGlobalExportByName,
     getPtr,
     padPointer,
@@ -115,7 +116,7 @@ export function dxCall(args: string[]): any {
     }
     const address = (args[0].substring(0, 2) === "0x")
         ? ptr(args[0])
-        : getGlobalExportByName(args[0]);
+        : getExportByName(args[0]);
     const [nfArgs, nfArgsData] = autoType(args.slice(1));
     const fun = new NativeFunction(address, "pointer", nfArgs as any);
     /* eslint prefer-spread: 0 */
