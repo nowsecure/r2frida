@@ -326,7 +326,7 @@ export function autoType(args: string[]) {
             nfArgsData.push(+args[i]);
         } else {
             nfArgs.push("pointer");
-            const address = getGlobalExportByName(args[i]);
+            const address = getExportByName(args[i]);
             nfArgsData.push(address);
         }
     }
@@ -406,6 +406,28 @@ export function getGlobalExportByName(name: string): NativePointer {
 
 export function findGlobalExportByName(name: string): NativePointer | null {
     return Module.findGlobalExportByName(name);
+}
+
+export function findExportByName(name: string): NativePointer | null {
+    let addr = findGlobalExportByName(name);
+    if (addr !== null) {
+        return addr;
+    }
+    for (const m of Process.enumerateModules()) {
+        addr = m.findExportByName(name);
+        if (addr !== null) {
+            return addr;
+        }
+    }
+    return null;
+}
+
+export function getExportByName(name: string): NativePointer {
+    const addr = findExportByName(name);
+    if (addr === null) {
+        throw new Error(`unable to find export '${name}'`);
+    }
+    return addr;
 }
 
 export default {

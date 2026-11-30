@@ -30,3 +30,29 @@ EOF
 EXPECT=
 REGEXP_ERR=ERROR: error: Unterminated quoted argument
 RUN
+
+NAME=dxc calls exports of libraries outside the global scope
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:dl libz.so.1~?
+:dxc zlibVersion~0x?
+EOF
+EXPECT=<<EOF
+1
+1
+EOF
+RUN
+
+NAME=dxc passes symbols of libraries outside the global scope as arguments
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:dl libz.so.1~?
+:dxc strlen zlibVersion~0x?
+EOF
+EXPECT=<<EOF
+1
+1
+EOF
+RUN
