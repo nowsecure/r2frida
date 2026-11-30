@@ -741,8 +741,13 @@ export function listAllSymbolsR2(args: string[]) {
     return symbolsFlagspace(symbols);
 }
 
+// undefined and file symbols come back at 0x0, they only add noise
+function listResolvedSymbols(args: string[]) {
+    return listSymbolsJson(args).filter(({ address }) => !address.isNull());
+}
+
 export function listSymbols(args: string[]) {
-    return listSymbolsJson(args)
+    return listResolvedSymbols(args)
         .map(({ type, name, address }) => {
             return [address, type[0], name].join(" ");
         })
@@ -750,8 +755,7 @@ export function listSymbols(args: string[]) {
 }
 
 export function listSymbolsR2(args: string[]) {
-    const symbols = listSymbolsJson(args)
-        .filter(({ address }) => !address.isNull())
+    const symbols = listResolvedSymbols(args)
         .filter(({ name }) => name !== "")
         .map(({ name, address }) => {
             return ["f", "sym." + sanitizeString(name), "=", address].join(" ");
