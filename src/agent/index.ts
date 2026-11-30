@@ -6,6 +6,7 @@ import * as classes from "./lib/info/classes.js";
 import * as darwin from "./lib/darwin/index.js";
 import * as debug from "./lib/debug/index.js";
 import * as breakpoints from "./lib/debug/breakpoints.js";
+import * as signals from "./lib/debug/signals.js";
 import * as system from "./lib/debug/system.js";
 import disasm from "./lib/disasm.js";
 import expr from "./lib/expr.js";
@@ -202,10 +203,27 @@ const commandHandlers = {
         "[addr]",
     ],
     dk: [
-        debug.sendSignal,
-        "send signal to process in the target process",
-        "[signal]|([pid] [signum])",
+        signals.signalCommand,
+        "list signal handlers or send a signal",
+        "[[pid] <signal>]",
     ],
+    dkj: [signals.listSignalsJson, "list signal handlers in JSON"],
+    "dk?": [
+        (args: string[]) => args.length
+            ? signals.resolveSignal(args[0])
+            : `${getHelpMessage("dk")}\n:dk? <signal>        resolve a signal name or number`,
+    ],
+    dko: [
+        signals.signalOptions,
+        "list, show or enable signal and exception tracing",
+        "[signal|*|exception] [trace]",
+    ],
+    "dko-": [
+        signals.clearSignalOption,
+        "clear one trace or use :dko-* to clear all",
+        "<signal|exception>",
+    ],
+    "dko-*": [signals.clearSignalTrace, "clear all signal and exception tracing"],
     dd: [
         fs.listFileDescriptors,
         "list filedescriptors in use in the target process",
@@ -732,6 +750,10 @@ function perform(params: any): RequestReply | Promise<RequestReply> {
         command = "!! " + command.substr(2);
     } else if (command.startsWith("!")) {
         command = "! " + command.substr(1);
+    } else if (command.startsWith("dk?")) {
+        command = "dk? " + command.slice(3);
+    } else if (/^dko-(?=[^\s*?])/.test(command)) {
+        command = "dko- " + command.slice(4);
     }
 
     if (command.startsWith("{")) {

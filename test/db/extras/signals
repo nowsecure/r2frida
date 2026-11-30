@@ -1,0 +1,96 @@
+NAME=signal tracing is opt-in and follows handler changes
+REQUIRE=linux
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e hook.verbose=false
+:dk?SIGTERM
+:dk? 15
+:eval globalThis.signum=Number(r2frida.cmd("dk? SIGUSR1")),globalThis.hits=0,globalThis.handler=new NativeCallback(function(){globalThis.hits++},"void",["int"]),""
+:eval globalThis.install=new NativeFunction(Module.getGlobalExportByName("signal"),"pointer",["int","pointer"]),globalThis.raise=new NativeFunction(Module.getGlobalExportByName("raise"),"int",["int"]),""
+:eval globalThis.install(globalThis.signum,globalThis.handler),globalThis.raise(globalThis.signum),globalThis.hits
+:eval r2frida.logs.length
+:dko SIGUSR1
+:dko SIGUSR1 trace
+:dko~?SIGUSR1
+:dko 10
+:eval globalThis.raise(globalThis.signum),globalThis.hits
+:eval globalThis.install(globalThis.signum,ptr(1)),globalThis.raise(globalThis.signum),globalThis.hits
+:eval JSON.parse(r2frida.cmd("dkj")).find(function(s){return s.name==="SIGUSR1"}).handler
+:eval globalThis.install(globalThis.signum,globalThis.handler),globalThis.raise(globalThis.signum),globalThis.hits
+:dko-SIGUSR1
+:dko SIGUSR1
+:eval globalThis.raise(globalThis.signum),globalThis.hits
+:dtl~?handler changed
+:dtl~?invoked on thread
+:dko SIGUSR1 trace
+:di-*~?Reverted
+:eval globalThis.raise(globalThis.signum),globalThis.hits
+:dtl~?invoked on thread
+EOF
+EXPECT=<<EOF
+15
+SIGTERM
+1
+0
+10 SIGUSR1
+1
+10 SIGUSR1 trace
+2
+2
+SIG_IGN
+3
+10 SIGUSR1
+4
+2
+2
+1
+5
+2
+EOF
+RUN
+
+NAME=SIGTRAP tracing observes sigaction and the native exception
+REQUIRE=linux
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e hook.verbose=false
+:eval globalThis.hits=0,globalThis.handler=new NativeCallback(function(){globalThis.hits++},"void",["int"]),globalThis.buf=Memory.alloc(256),""
+:eval globalThis.install=new NativeFunction(Module.getGlobalExportByName("signal"),"pointer",["int","pointer"]),globalThis.raise=new NativeFunction(Module.getGlobalExportByName("raise"),"int",["int"],{exceptions:"propagate"}),""
+:eval globalThis.action=new NativeFunction(Module.getGlobalExportByName("sigaction"),"int",["int","pointer","pointer"]),globalThis.handlerOffset=8*Number(Boolean(Module.findGlobalExportByName("__system_property_get")))*Number(Process.pointerSize===8),""
+:eval globalThis.install(5,globalThis.handler),globalThis.raise(5),globalThis.hits
+:eval r2frida.logs.length
+:dko SIGTRAP trace
+:dko exception trace
+:eval globalThis.raise(5),globalThis.hits
+:dtl~?Native exception breakpoint
+:dtl~?invoked on thread
+:eval globalThis.action(5,ptr(0),globalThis.buf),globalThis.buf.add(globalThis.handlerOffset).writePointer(ptr(1)),globalThis.action(5,globalThis.buf,ptr(0))
+:dk~SIGTRAP
+:dtl~?handler changed
+:dko exception
+:dko- exception
+:dko exception
+:dko SIGTRAP
+:dko exception trace
+:dko-*
+:dko exception
+:dk~SIGTRAP
+EOF
+EXPECT=<<EOF
+1
+0
+2
+1
+1
+0
+5 SIGTRAP SIG_IGN trace
+1
+exception trace
+exception
+5 SIGTRAP trace
+exception
+5 SIGTRAP SIG_IGN
+EOF
+RUN

@@ -191,6 +191,23 @@ These are the most frequent commands, so you must learn them and suffix it with 
 :dt-*     # delete all traces
 ```
 
+### Signals
+
+On Linux, Android, macOS and iOS, `:dk` lists the target's current signal
+handlers and `:dkj` lists them in JSON. `:dk? SIGUSR1` resolves the signal on
+the target, and `:dk SIGUSR1` sends it. `:dk <pid> <signal>` sends it to a
+specific process on the target system.
+
+Signal tracing starts disabled. `:dko SIGUSR1 trace` traces changes made by
+libc signal registration functions and calls to the registered handler.
+`:dko * trace` enables tracing for all catchable signals. `:dko` lists the
+active options and `:dko SIGUSR1` shows the option for one signal.
+`:dko- SIGUSR1` disables that trace and `:dko-*` disables all signal and
+exception tracing.
+`:dko exception trace` logs native exceptions that the breakpoint dispatcher
+passes through to the target. Clear it with `:dko- exception` and use `:dtl`
+to review the trace log.
+
 ### Plugins
 
 r2frida plugins run in the agent side and are registered with the `r2frida.pluginRegister` API.

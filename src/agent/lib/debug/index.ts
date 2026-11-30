@@ -1,4 +1,3 @@
-import sys from "../sys.js";
 import {
     autoType,
     byteArrayToHex,
@@ -104,23 +103,6 @@ export function threadWait(args: string[]): Promise<string> {
         attaching = false;
     });
 }
-export function sendSignal(args: string[]): string {
-    const argsLength = args.length;
-    console.error(
-        "WARNING: Frida hangs when signal is sent. But at least the process doesnt continue",
-    );
-    if (argsLength === 1) {
-        const sig = +args[0];
-        sys._kill!(Process.id, sig);
-    } else if (argsLength === 2) {
-        const [pid, sig] = args;
-        sys._kill!(+pid, +sig);
-    } else {
-        return "Usage: :dk ([pid]) [sig]";
-    }
-    return "";
-}
-
 export function dxCall(args: string[]): any {
     if (args.length === 0) {
         return `

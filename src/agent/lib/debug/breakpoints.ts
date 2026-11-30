@@ -11,6 +11,7 @@ import {
     watchpointJsonObject,
     type WatchpointSpec,
 } from "./breakpoint-model.js";
+import { reportException } from "./signals.js";
 
 // One map holds every breakpoint kind (sw/hw/wp). Software breakpoints are
 // registered under both of their patch addresses, hardware ones and watchpoints
@@ -126,6 +127,7 @@ export function initExceptionHandler(): void {
             }
         }
         if (!bp) {
+            reportException(type, address);
             return false;
         }
         let hasBreakpointHit: boolean;

@@ -6,6 +6,7 @@ import {
     parseTargetJavaExpression,
 } from "../java/index.js";
 import { getPtr } from "../utils.js";
+import { clearSignalTrace } from "./signals.js";
 
 // undo functions of the hooks installed by di and dif
 const hooks = new Map<string, () => void>();
@@ -166,6 +167,7 @@ function _interceptFunRet(
 export function interceptDetachAll(args: string[]) {
     hooks.forEach((undo) => undo());
     hooks.clear();
+    clearSignalTrace();
     Interceptor.detachAll();
     return "Reverted all hooks";
 }
