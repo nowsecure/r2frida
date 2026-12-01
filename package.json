@@ -28,7 +28,7 @@
     "frida-compile": "19.1.0",
     "frida-java-bridge": "7.1.0",
     "frida-objc-bridge": "8.0.6",
-    "globals": "17.14.0",
+    "globals": "17.15.0",
     "tsc": "npm:typescript@7.0.2"
   },
   "exports": {
