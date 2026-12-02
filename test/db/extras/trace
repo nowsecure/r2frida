@@ -143,3 +143,20 @@ EXPECT=<<EOF
 1
 EOF
 RUN
+
+NAME=dt shows a backtrace with hook.backtrace
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e hook.verbose=false
+:e hook.backtrace=true
+:dt getpid
+:dxc getpid~0x?
+:dtl~?backtrace:
+:dt-*
+EOF
+EXPECT=<<EOF
+1
+1
+EOF
+RUN

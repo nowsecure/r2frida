@@ -480,19 +480,28 @@ export function traceReal(name: string, addressString?: string) {
         return "There's already a trace in here";
     }
     const currentModule = getModuleByAddress(address);
-    const listener = Interceptor.attach(address, (args: any) => {
+    const listener = Interceptor.attach(address, function (args: any) {
         const values = tracehook(address, args);
         const traceMessage: any = {
             source: "dt",
             address: address,
             timestamp: new Date(),
             values: values,
+            backtrace: [] as any[],
         };
+        if (config.getBoolean("hook.backtrace")) {
+            traceMessage.backtrace = Thread.backtrace(this.context).map(
+                DebugSymbol.fromAddress,
+            );
+        }
         traceListener.hits++;
-        _emitTrace(
-            traceMessage,
-            (tss) => `[dt]${tss} ${address} - args: ${JSON.stringify(values)}`,
-        );
+        _emitTrace(traceMessage, (tss) => {
+            let msg = `[dt]${tss} ${address} - args: ${JSON.stringify(values)}`;
+            if (config.getBoolean("hook.backtrace")) {
+                msg += ` backtrace: ${traceMessage.backtrace.toString()}`;
+            }
+            return msg;
+        });
     });
     const traceListener = {
         source: "dt",
