@@ -175,3 +175,19 @@ rand
 abs
 EOF
 RUN
+
+NAME=dt lines name the traced function
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e hook.verbose=false
+:dt getpid
+:dxc getpid~0x?
+:dtl~?getpid@0x
+:dt-*
+EOF
+EXPECT=<<EOF
+1
+1
+EOF
+RUN
