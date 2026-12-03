@@ -484,6 +484,7 @@ export function traceReal(name: string, addressString?: string) {
         const values = tracehook(address, args);
         const traceMessage: any = {
             source: "dt",
+            name: name,
             address: address,
             timestamp: new Date(),
             values: values,
@@ -496,7 +497,7 @@ export function traceReal(name: string, addressString?: string) {
         }
         traceListener.hits++;
         _emitTrace(traceMessage, (tss) => {
-            let msg = `[dt]${tss} ${address} - args: ${JSON.stringify(values)}`;
+            let msg = `[dt]${tss} ${name}@${address} - args: ${JSON.stringify(values)}`;
             if (config.getBoolean("hook.backtrace")) {
                 msg += ` backtrace: ${traceMessage.backtrace.toString()}`;
             }
