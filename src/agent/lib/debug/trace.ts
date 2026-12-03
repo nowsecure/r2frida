@@ -255,7 +255,7 @@ export function traceJson(args: string[]) {
     const messages: any[] = [];
     return new Promise(function (resolve, reject) {
         (function pull() {
-            const arg = args.pop();
+            const arg = args.shift();
             if (arg === undefined) {
                 return resolve(messages.filter(Boolean).join("\n"));
             }
