@@ -83,13 +83,11 @@ export function read(params: R2FIOReadParameters) {
 }
 
 function isWriteable(address: NativePointer): boolean {
-    const currentRange = Process.getRangeByAddress(address);
-    return currentRange.protection.indexOf("w") !== -1;
+    return Memory.queryProtection(address).indexOf("w") !== -1;
 }
 
 function isExecutable(address: NativePointer): boolean {
-    const currentRange = Process.getRangeByAddress(address);
-    return currentRange.protection.indexOf("x") !== -1;
+    return Memory.queryProtection(address).indexOf("x") !== -1;
 }
 
 interface R2FIOWriteParameters {
