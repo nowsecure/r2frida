@@ -49,6 +49,7 @@ import {
     searchWide,
     searchWideJson,
 } from "./lib/search.js";
+import Java from "frida-java-bridge";
 import ObjC from "frida-objc-bridge";
 
 import { PutsFunction, r2frida } from "./plugin.js";
@@ -62,6 +63,8 @@ import { PutsFunction, r2frida } from "./plugin.js";
     },
 };
 (globalThis as any).r2frida = r2frida;
+(globalThis as any).Java = Java;
+(globalThis as any).ObjC = ObjC;
 
 function r2pipe2(arg: string) {
     const query = JSON.parse(arg);
