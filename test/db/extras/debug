@@ -105,3 +105,27 @@ EXPECT=<<EOF
 41
 EOF
 RUN
+
+NAME=dpw waits for a thread named after it starts
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:. bins/thread-named-later.js
+:dpw worker427~?
+EOF
+EXPECT=<<EOF
+1
+EOF
+RUN
+
+NAME=dpw without a name waits for a new thread
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:. bins/thread-named-later.js
+:dpw~?
+EOF
+EXPECT=<<EOF
+1
+EOF
+RUN

@@ -89,15 +89,23 @@ export function threadWait(args: string[]): Promise<string> {
         // onAdded runs synchronously for the existing threads, skip them
         let attaching = true;
         let found = false;
+        const onThread = (thread: ThreadDetails) => {
+            if (attaching || found) {
+                return;
+            }
+            if ((thread.name ?? "").indexOf(name) !== -1) {
+                found = true;
+                to.detach();
+                resolve("" + thread.id);
+            }
+        };
         const to: ThreadObserver = Process.attachThreadObserver({
-            onAdded(thread: ThreadDetails) {
-                if (attaching || found) {
-                    return;
-                }
-                if ((thread.name ?? "").indexOf(name) !== -1) {
-                    found = true;
-                    to.detach();
-                    resolve("" + thread.id);
+            onAdded: onThread,
+            onRenamed(thread: ThreadDetails) {
+                // renames only matter for a named :dpw,
+                // plain :dpw waits for a new thread
+                if (name !== "") {
+                    onThread(thread);
                 }
             },
         });
