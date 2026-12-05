@@ -19,3 +19,18 @@ EXPECT=<<EOF
 quoted script loaded
 EOF
 RUN
+
+NAME=Java and ObjC bridges are exposed in global scope
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+: typeof Java + "," + typeof ObjC
+:eval typeof Java + "," + typeof ObjC
+:j 1~:0
+EOF
+EXPECT=<<EOF
+object,object
+object,object
+Java API not available
+EOF
+RUN
