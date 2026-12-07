@@ -266,7 +266,7 @@ export function getPtr(p: any): NativePointer {
     } catch (e) {
         // console.error(e);
     }
-    const res = findGlobalExportByName(p);
+    const res = findExportByName(p);
     return (res === null) ? ptr(0) : res;
 }
 
