@@ -155,7 +155,7 @@ function _resolveSyscallNumber(name: string): number | string {
 
 export function listThreads(): string {
     return Process.enumerateThreads().map((thread) => {
-        const threadName = _getThreadName(thread.id);
+        const threadName = thread.name ?? _getThreadName(thread.id);
         const threadEntrypoint = thread.entrypoint
             ? thread.entrypoint.routine.toString()
             : "";
