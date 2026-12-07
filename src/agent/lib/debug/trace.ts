@@ -64,7 +64,7 @@ export function traceThreads(args: string[]) {
             console.error("[thread-delete]", thread.id, thread.name, "\n");
         },
         onRenamed(thread: any, previousName: string) {
-            console.error("[thread-rename]", previousName, thread.name, "\n");
+            console.error("[thread-rename]", thread.id, previousName, thread.name, "\n");
         },
     });
 }
