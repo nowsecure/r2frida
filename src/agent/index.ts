@@ -851,6 +851,14 @@ function evaluate(params: any): Promise<any> {
     });
 }
 
+Script.bindWeak(globalThis, () => {
+    try {
+        breakpoints.breakpointUnsetAll([]);
+        breakpoints.watchpointUnsetAll([]);
+    } catch (e) {
+    }
+});
+
 Script.setGlobalAccessHandler({
     enumerate() {
         return [];
