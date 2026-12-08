@@ -80,7 +80,11 @@ export function listAllClassesNatives(args: string[]) {
 
 export function listClassesNatives(args: string[]) {
     const natives: any[] = [];
-    const vkn = args[0] || "com";
+    let vkn = args[0];
+    if (!vkn) {
+        const pkg = getPackageName();
+        vkn = pkg === "" ? "com" : pkg + ".";
+    }
     javaPerform(function () {
         const klasses = listClassesJson();
         for (let kn of klasses) {
