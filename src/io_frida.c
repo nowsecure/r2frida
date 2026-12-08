@@ -297,22 +297,22 @@ static void resume(RIOFrida *rf) {
 		return;
 	}
 	g_mutex_lock (&rf->lock);
-	const bool stopped = rf->suspended2;
-	RList *tids = rf->stopped_tids;
-	rf->stopped_tids = r_list_new ();
-	rf->suspended2 = false;
-	g_mutex_unlock (&rf->lock);
-	if (stopped) {
+	if (rf->suspended2) {
 		// resume each parked thread by tid (resume-all == post to every tid)
 		RListIter *it;
 		void *p;
-		r_list_foreach (tids, it, p) {
+		r_list_foreach (rf->stopped_tids, it, p) {
 			post_resume_tid (rf, (int) (size_t)p);
 		}
-		r_list_free (tids);
+		// Keep the IDs while closing in case the resume reply times out.
+		if (!rf->closing_breakpoints) {
+			r_list_purge (rf->stopped_tids);
+			rf->suspended2 = false;
+		}
+		g_mutex_unlock (&rf->lock);
 		return;
 	}
-	r_list_free (tids);
+	g_mutex_unlock (&rf->lock);
 	if ((gint)rf->pid < 1) {
 		return;
 	}
@@ -354,6 +354,9 @@ static bool request_safe_io(RIOFrida *rf, bool doset) {
 	if (!result) {
 		return false;
 	}
+	if (doset && json_object_has_member (result, "breakpointCleanup")) {
+		rf->can_clear_breakpoints = json_object_get_boolean_member (result, "breakpointCleanup");
+	}
 	json_object_unref (result);
 	return true;
 }
@@ -390,6 +393,7 @@ static void r_io_frida_free(RIOFrida *rf) {
 	g_mutex_unlock (&rf->lock);
 	r2f_systrace_fini (rf);
 	r_socket_free (rf->s);
+	g_free (rf->close_reply);
 	free (rf->file_log);
 	free (rf->crash_report);
 	r_strbuf_free (rf->sb);
@@ -492,21 +496,66 @@ static bool user_wants_safe_io(FridaDevice *device) {
 	return r_sys_getenv_asbool ("R2FRIDA_SAFE_IO") || SAFE_IO_required;
 }
 
+static bool clear_breakpoints_on_close(RIOFrida *rf) {
+	g_mutex_lock (&rf->lock);
+	if (!rf->can_clear_breakpoints || rf->detached) {
+		g_mutex_unlock (&rf->lock);
+		return true;
+	}
+	rf->closing_breakpoints = true;
+	rf->close_parked = false;
+	g_clear_pointer (&rf->close_reply, g_free);
+	g_mutex_unlock (&rf->lock);
+
+	frida_script_post (rf->script, "{\"type\":\"prepare-close\"}", NULL);
+	const gint64 deadline = g_get_monotonic_time () + 5 * G_TIME_SPAN_SECOND;
+	g_mutex_lock (&rf->lock);
+	while (!rf->detached && !rf->close_reply && g_cond_wait_until (&rf->cond, &rf->lock, deadline)) {
+		// Other agent messages can also wake the waiter.
+	}
+	char *error = g_steal_pointer (&rf->close_reply);
+	const bool ok = rf->detached || (error && !*error);
+	rf->closing_breakpoints = ok;
+	g_mutex_unlock (&rf->lock);
+	if (!ok) {
+		R_LOG_ERROR ("Unable to clear breakpoints on close: %s", error? error: "agent reply timed out");
+	}
+	g_free (error);
+	return ok;
+}
+
 static bool __close(RIODesc *fd) {
 	if (!fd || !fd->data) {
 		return false;
 	}
 	R_LOG_DEBUG ("close");
 	RIOFrida *rf = fd->data;
+	if (!clear_breakpoints_on_close (rf)) {
+		return false;
+	}
+	g_mutex_lock (&rf->lock);
+	const bool need_resume = !rf->detached && (rf->suspended ||
+		(rf->can_clear_breakpoints? rf->close_parked: rf->suspended2));
+	g_mutex_unlock (&rf->lock);
+	if (need_resume) {
+		resume (rf);
+	}
+	const gint64 deadline = g_get_monotonic_time () + 5 * G_TIME_SPAN_SECOND;
+	g_mutex_lock (&rf->lock);
+	while (!rf->detached && rf->close_parked && g_cond_wait_until (&rf->cond, &rf->lock, deadline)) {
+		// Let parked exception handlers consume the resume before unloading.
+	}
+	if (!rf->detached && rf->close_parked) {
+		g_mutex_unlock (&rf->lock);
+		R_LOG_ERROR ("Timed out resuming breakpoint threads on close");
+		return false;
+	}
+	g_mutex_unlock (&rf->lock);
 	r2frida_config_fini (rf);
 	g_mutex_lock (&rf->lock);
 	rf->detached = true;
 	g_cond_signal (&rf->cond);
 	g_mutex_unlock (&rf->lock);
-	// resume outside the lock to avoid blocking under it
-	if (rf->suspended || rf->suspended2) {
-		resume (rf);
-	}
 	r_io_frida_free (fd->data);
 	fd->data = NULL;
 	return true;
@@ -1847,7 +1896,7 @@ static void on_breakpoint_event(RIOFrida *rf, JsonObject *cmd_stanza) {
 			R_LOG_INFO ("%s", message);
 		}
 	}
-	if (json_object_has_member (cmd_stanza, "cmd")) {
+	if (!rf->closing_breakpoints && json_object_has_member (cmd_stanza, "cmd")) {
 		const char *command = json_object_get_string_member (cmd_stanza, "cmd");
 		if (R_STR_ISNOTEMPTY (command)) {
 			// runs and flushes on the main thread when the queue drains
@@ -1862,7 +1911,7 @@ static void on_breakpoint_event(RIOFrida *rf, JsonObject *cmd_stanza) {
 	if (json_object_has_member (cmd_stanza, "continue")) {
 		continue_after_hit = json_object_get_boolean_member (cmd_stanza, "continue");
 	}
-	if (continue_after_hit) {
+	if (continue_after_hit && !rf->closing_breakpoints) {
 		post_resume_tid (rf, tid);
 	} else {
 		rf->suspended2 = true;
@@ -1906,6 +1955,18 @@ static void on_message_send(RIOFrida *rf, FridaScript *script, JsonObject *root,
 				} else {
 					R_LOG_ERROR ("Bug in the agent, expected an object: %s", raw_message);
 				}
+			} else if (name && !strcmp (name, "close-reply") && script == rf->script && stanza) {
+				g_mutex_lock (&rf->lock);
+				g_free (rf->close_reply);
+				rf->close_reply = g_strdup (json_object_get_string_member (stanza, "error"));
+				rf->close_parked = json_object_get_boolean_member (stanza, "parked");
+				g_cond_broadcast (&rf->cond);
+				g_mutex_unlock (&rf->lock);
+			} else if (name && !strcmp (name, "close-resumed") && script == rf->script) {
+				g_mutex_lock (&rf->lock);
+				rf->close_parked = false;
+				g_cond_broadcast (&rf->cond);
+				g_mutex_unlock (&rf->lock);
 			} else if (name && !strcmp (name, "breakpoint-event")) {
 				on_breakpoint_event (rf, json_object_get_object_member (payload, "stanza"));
 			} else if (name && !strcmp (name, "cmd")) {

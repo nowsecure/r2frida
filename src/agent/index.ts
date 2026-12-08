@@ -666,6 +666,7 @@ if (Process.platform === "darwin") {
 const requestHandlers = {
     safeio: () => {
         config.set("io.safe", true);
+        return [{ breakpointCleanup: true }, null];
     },
     unsafeio: () => {
         config.set("io.safe", false);
@@ -851,6 +852,14 @@ function evaluate(params: any): Promise<any> {
     });
 }
 
+Script.bindWeak(globalThis, () => {
+    try {
+        breakpoints.prepareClose();
+    } catch (error) {
+        console.error(error);
+    }
+});
+
 Script.setGlobalAccessHandler({
     enumerate() {
         return [];
@@ -927,6 +936,15 @@ function onStanza(stanza: any, data: any) {
         } catch (e: any) {
             send(utils.wrapStanza("reply", { error: e.message }), []);
         }
+    } else if (stanza.type === "prepare-close") {
+        let error = "";
+        let parked = false;
+        try {
+            parked = breakpoints.prepareClose();
+        } catch (e) {
+            error = String(e);
+        }
+        send(utils.wrapStanza("close-reply", { error, parked }), []);
     } else if (stanza.type === "bp") {
         console.error("Breakpoint handler");
     } else if (stanza.type === "cmd") {

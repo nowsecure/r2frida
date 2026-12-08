@@ -23,6 +23,9 @@ type Step = { source: StoppedThread; patch: CodePatch };
 const stoppedThreads = new Map<number, StoppedThread>();
 let currentStop: StoppedThread | null = null;
 let step: Step | null = null;
+let closing = false;
+const closingSoftwareTraps = new Set<string>();
+const closingHardwareTraps = new Map<string, Breakpoint>();
 export let currentThreadContext: CpuContext | null = null;
 
 function _refreshCurrentStop(): void {
@@ -77,6 +80,13 @@ initExceptionHandler();
 
 export function initExceptionHandler(): void {
     Process.setExceptionHandler(({ address, context, type }) => {
+        if (closing && (type === "breakpoint" || type === "single-step")) {
+            const pc = _isX86() && type === "breakpoint" ? address.sub(1) : address;
+            if (closingSoftwareTraps.has(pc.toString())) {
+                context.pc = pc;
+                return true;
+            }
+        }
         if (
             step?.patch._applied && step.patch.address.equals(address) &&
             (type === "breakpoint" || type === "single-step")
@@ -100,7 +110,8 @@ export function initExceptionHandler(): void {
             return true;
         }
         let hitAddress = address;
-        let bp = breakpoints.get(hitAddress.toString());
+        const key = hitAddress.toString();
+        let bp = breakpoints.get(key) ?? closingHardwareTraps.get(key);
         const x86Hit = _x86SoftwareBreakpointHit(address, context, type, bp);
         if (x86Hit !== null) {
             hitAddress = x86Hit.address;
@@ -108,7 +119,7 @@ export function initExceptionHandler(): void {
         }
         let addressHit: NativePointer | null = null;
         let operandHit: any = null;
-        if (!bp && isWatchpointEnabled()) {
+        if (!bp && (closing ? closingHardwareTraps.size > 0 : isWatchpointEnabled())) {
             const inst = Instruction.parse(address);
             if ("operands" in inst) {
                 for (const op of inst.operands) {
@@ -129,6 +140,11 @@ export function initExceptionHandler(): void {
         if (!bp) {
             reportException(type, address);
             return false;
+        }
+        if (closing) {
+            return bp.kind === "sw" ||
+                ((type === "breakpoint" || type === "single-step") &&
+                    bp.appliesToThread(Process.getCurrentThreadId()));
         }
         let hasBreakpointHit: boolean;
         if (bp.kind === "sw") {
@@ -193,6 +209,9 @@ function _waitForResume(
         if (!resume) {
             continue;
         }
+        if (closing) {
+            break;
+        }
         if (step?.source === stop) {
             try {
                 step.patch.enable();
@@ -222,10 +241,13 @@ function _waitForResume(
     }
     stoppedThreads.delete(stanza.threadId);
     _refreshCurrentStop();
+    if (closing && stoppedThreads.size === 0) {
+        send({ name: "close-resumed", stanza: {} });
+    }
     if (config.getBoolean("hook.verbose")) {
         console.log("Continue thread(s).");
     }
-    return stepping;
+    return stepping || closing;
 }
 
 // === command surface ========================================================
@@ -303,6 +325,47 @@ export function watchpointUnsetAll(_: string[]): void {
     }
 }
 
+export function prepareClose(): boolean {
+    closing = true;
+    const entries = _unique(() => true);
+    for (const bp of entries) {
+        if (bp.applied) {
+            closingHardwareTraps.set(bp.address.toString(), bp);
+        }
+    }
+    // The exception handler can still receive traps raised before restoration.
+    const patches = entries.flatMap((bp) => bp.patches);
+    if (step) {
+        patches.push(step.patch);
+    }
+    for (const patch of patches) {
+        if (patch._applied) {
+            closingSoftwareTraps.add(patch.address.toString());
+        }
+    }
+    const errors: string[] = [];
+    try {
+        step?.patch.disable();
+        step = null;
+    } catch (error) {
+        errors.push(`Step breakpoint: ${error}`);
+    }
+    for (const bp of entries) {
+        try {
+            _breakpointRemove(bp);
+        } catch (error) {
+            errors.push(`${bp._label} at ${bp.address}: ${error}`);
+        }
+    }
+    if (errors.length > 0) {
+        closing = false;
+        closingSoftwareTraps.clear();
+        closingHardwareTraps.clear();
+        throw new Error(errors.join("; "));
+    }
+    return stoppedThreads.size > 0;
+}
+
 export function breakpointJson(): string {
     return JSON.stringify(breakpointJsonObject(_unique(_isNativeBreakpoint)));
 }
@@ -351,6 +414,9 @@ export function setBreakpointContinueUntil(
 }
 
 export function breakpointStep(args: string[]): string {
+    if (closing) {
+        return "Session is closing";
+    }
     if (args.length !== 0) {
         return "Usage: :ds";
     }
@@ -466,6 +532,9 @@ function _setEnabled(
     cls: BpClass,
     enabled: boolean,
 ): string | void {
+    if (closing) {
+        return "Session is closing";
+    }
     const isWp = cls === "wp";
     if (args.length === 0) {
         const verb = enabled ? "e" : "d";
@@ -479,6 +548,9 @@ function _setEnabled(
 }
 
 function _toggleEnabled(args: string[], cls: BpClass): string | void {
+    if (closing) {
+        return "Session is closing";
+    }
     const bp = _lookup(args, cls);
     return typeof bp === "string"
         ? bp
@@ -516,6 +588,9 @@ function _breakpointSet(
     temporary = false,
     continueAfterHit = false,
 ): true | string {
+    if (closing) {
+        return "Session is closing";
+    }
     const address = args[0];
     if (address.startsWith("java:")) {
         return "Breakpoints only work on native code";
@@ -566,6 +641,9 @@ function _breakpointSet(
 }
 
 function _watchpointSet(args: string[]): true | string {
+    if (closing) {
+        return "Session is closing";
+    }
     if (args[0]?.startsWith("java:")) {
         return "Watchpoints only work on native code";
     }
@@ -662,8 +740,9 @@ function _isWatchpoint(bp: Breakpoint): boolean {
 }
 
 function _watchpointForAddress(address: NativePointer): Breakpoint | null {
-    for (const wp of _unique(_isWatchpoint)) {
-        if (!wp.enabled) {
+    const candidates = closing ? closingHardwareTraps.values() : _unique(_isWatchpoint);
+    for (const wp of candidates) {
+        if (wp.kind !== "wp" || (!closing && !wp.enabled)) {
             continue;
         }
         const end = wp.address.add(wp.size);
@@ -753,15 +832,14 @@ function _unique(predicate: (bp: Breakpoint) => boolean): Breakpoint[] {
 }
 
 function _breakpointRemove(bp: Breakpoint): void {
+    if (bp.kind === "sw" || bp.applied) {
+        bp.unsetBreakpoint();
+    }
     if (bp.kind === "sw") {
         for (const p of bp.patches) {
-            p.disable();
             breakpoints.delete(p.address.toString());
         }
         return;
-    }
-    if (bp.applied) {
-        bp.unsetBreakpoint();
     }
     breakpoints.delete(bp.address.toString());
     _freeHwId(bp.id);
@@ -904,18 +982,32 @@ class Breakpoint {
     }
 
     unsetBreakpoint(): void {
+        const errors: string[] = [];
         if (this.kind === "sw") {
             for (const p of this.patches) {
-                p.disable();
+                try {
+                    p.disable();
+                } catch (error) {
+                    errors.push(`${p.address}: ${error}`);
+                }
             }
-            return;
+        } else {
+            for (const t of this.threads) {
+                try {
+                    if (this.kind === "wp") {
+                        t.unsetHardwareWatchpoint(this.id);
+                    } else {
+                        t.unsetHardwareBreakpoint(this.id);
+                    }
+                } catch (error) {
+                    if (Process.findThreadById(t.id) !== null) {
+                        errors.push(`Thread ${t.id}: ${error}`);
+                    }
+                }
+            }
         }
-        for (const t of this.threads) {
-            if (this.kind === "wp") {
-                t.unsetHardwareWatchpoint(this.id);
-            } else {
-                t.unsetHardwareBreakpoint(this.id);
-            }
+        if (errors.length > 0) {
+            throw new Error(errors.join("; "));
         }
         this.applied = false;
     }
@@ -943,7 +1035,7 @@ class Breakpoint {
         // faulting instruction first; bail if the bp was removed meanwhile so a
         // freed register id is never reprogrammed.
         setTimeout(() => {
-            if (breakpoints.get(this.address.toString()) !== this) {
+            if (closing || breakpoints.get(this.address.toString()) !== this) {
                 return;
             }
             if (this.applied) {

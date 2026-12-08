@@ -48,6 +48,10 @@ typedef struct r_io_frida_t {
 	RList *stopped_tids;
 	int in_callback;
 	bool cmdqueue_pending;
+	bool can_clear_breakpoints;
+	bool closing_breakpoints;
+	bool close_parked;
+	char *close_reply;
 	volatile bool detached;
 	volatile FridaSessionDetachReason detach_reason;
 	FridaCrash *crash;
