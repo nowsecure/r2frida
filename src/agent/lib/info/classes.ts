@@ -92,9 +92,9 @@ export function listClassesNatives(args: string[]) {
             try {
                 const handle: any = Java.use(kn);
                 const klass = handle.class;
-                const klassNatives = klass.getMethods().map((_: any) =>
+                const klassNatives = klass.getDeclaredMethods().map((_: any) =>
                     _.toString()
-                ).filter((_: any) => _.indexOf("static native") !== -1);
+                ).filter((m: string) => m.split(" ").includes("native"));
                 if (klassNatives.length > 0) {
                     const kns = klassNatives.map((n: any) => {
                         const p = n.indexOf("(");
