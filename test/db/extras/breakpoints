@@ -65,6 +65,27 @@ Watchpoint at puts unset
 EOF
 RUN
 
+NAME=removing a watchpoint clears surviving threads after one exits
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:eval globalThis.wpAddr=Memory.alloc(8),globalThis.wpArmed=false,globalThis.wpThreads=[{id:1,setHardwareWatchpoint(){},unsetHardwareWatchpoint(){throw new Error("thread exited")}},{id:2,setHardwareWatchpoint(){wpArmed=true},unsetHardwareWatchpoint(){wpArmed=false}}],""
+:eval globalThis.wpEnumerate=Process.enumerateThreads,Process.enumerateThreads=()=>wpThreads.slice(),globalThis.wpFind=Process.findThreadById,Process.findThreadById=id=>wpThreads.find(t=>t.id===id)??null,""
+:eval r2frida.cmd("dbw "+wpAddr+" 1 rw").endsWith(" set")
+:eval wpThreads.shift(),wpArmed
+:eval r2frida.cmd("dbw- "+wpAddr).endsWith(" unset")
+:eval Process.enumerateThreads=wpEnumerate,Process.findThreadById=wpFind,!wpArmed
+:dbwj
+EOF
+EXPECT=<<EOF
+true
+true
+true
+true
+{}
+EOF
+RUN
+
 NAME=breakpoint enable disable commands
 FILE=frida://0
 TIMEOUT=30
@@ -163,5 +184,32 @@ true
 true
 true
 true
+EOF
+RUN
+
+NAME=closing with ds pending restores code before resuming
+REQUIRE=arm,little
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+:e dbg.hwbp=false
+:eval globalThis.closeTest=fn=>Process.arch==="arm64"?fn():true,globalThis.closeMarker=new NativeFunction(Module.getGlobalExportByName("malloc"),"pointer",["ulong"])(16),closeMarker.writeU64(Process.arch==="arm64"?0:7),closeMarker.add(8).writeU64(0),""
+f close.marker=`:eval closeMarker.toString()`
+:eval closeTest(()=>(globalThis.closeCode=new NativeFunction(Module.getGlobalExportByName("mmap"),"pointer",["pointer","ulong","int","int","int","int64"])(ptr(0),Process.pageSize,3,Process.platform==="darwin"?0x1002:0x22,-1,0),[0xd28000e0,0xf9000020,0xd65f03c0].forEach((word,index)=>closeCode.add(index*4).writeU32(word)),Memory.protect(closeCode,Process.pageSize,"r-x"),globalThis.closeFunction=new NativeFunction(closeCode,"int",["int","pointer"],{exceptions:"propagate"}),r2frida.cmd("db "+closeCode).endsWith(" set")))
+:eval closeTest(()=>setTimeout(()=>closeFunction(0,closeMarker),20)),""
+sleep 0.3
+:eval closeTest(()=>r2frida.cmd("ds").includes(closeCode.add(4).toString()))
+:eval closeTest(()=>(globalThis.closePatch=Memory.patchCode,Memory.patchCode=(address,size,apply)=>{if(address.equals(closeCode.add(4)))closeMarker.add(8).writeU64(1);return closePatch(address,size,apply)})),""
+o-.
+o~?frida://
+sleep 0.3
+o frida://0
+p8 16 @ close.marker
+EOF
+EXPECT=<<EOF
+true
+true
+0
+07000000000000000000000000000000
 EOF
 RUN
