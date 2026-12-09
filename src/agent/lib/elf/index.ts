@@ -332,6 +332,59 @@ function parseSectionHeaders(
             ),
         );
     }
+    // DT_RELR Section (.relr.dyn) (Optional)
+    if (dynamicEntries[dynamicTags.DT_RELR].value !== null) {
+        sections.push(
+            new Section(
+                dynamicEntries[dynamicTags.DT_RELR].name,
+                dynamicEntries[dynamicTags.DT_RELR].value,
+                dynamicEntries[dynamicTags.DT_RELRSZ].value,
+                permOf(segments, dynamicEntries[dynamicTags.DT_RELR].value),
+            ),
+        );
+    }
+    // DT_ANDROID_REL Section (Android packed relocations) (Optional)
+    if (dynamicEntries[dynamicTags.DT_ANDROID_REL].value !== null) {
+        sections.push(
+            new Section(
+                dynamicEntries[dynamicTags.DT_ANDROID_REL].name,
+                dynamicEntries[dynamicTags.DT_ANDROID_REL].value,
+                dynamicEntries[dynamicTags.DT_ANDROID_RELSZ].value,
+                permOf(
+                    segments,
+                    dynamicEntries[dynamicTags.DT_ANDROID_REL].value,
+                ),
+            ),
+        );
+    }
+    // DT_ANDROID_RELA Section (Android packed relocations) (Optional)
+    if (dynamicEntries[dynamicTags.DT_ANDROID_RELA].value !== null) {
+        sections.push(
+            new Section(
+                dynamicEntries[dynamicTags.DT_ANDROID_RELA].name,
+                dynamicEntries[dynamicTags.DT_ANDROID_RELA].value,
+                dynamicEntries[dynamicTags.DT_ANDROID_RELASZ].value,
+                permOf(
+                    segments,
+                    dynamicEntries[dynamicTags.DT_ANDROID_RELA].value,
+                ),
+            ),
+        );
+    }
+    // DT_ANDROID_RELR Section (Android RELR) (Optional)
+    if (dynamicEntries[dynamicTags.DT_ANDROID_RELR].value !== null) {
+        sections.push(
+            new Section(
+                dynamicEntries[dynamicTags.DT_ANDROID_RELR].name,
+                dynamicEntries[dynamicTags.DT_ANDROID_RELR].value,
+                dynamicEntries[dynamicTags.DT_ANDROID_RELRSZ].value,
+                permOf(
+                    segments,
+                    dynamicEntries[dynamicTags.DT_ANDROID_RELR].value,
+                ),
+            ),
+        );
+    }
     // DT_JMPREL Section (.rela.plt / .rel.plt) (Optional)
     if (
         dynamicEntries[dynamicTags.DT_JMPREL].value !== null &&
