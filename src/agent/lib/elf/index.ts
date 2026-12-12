@@ -310,92 +310,27 @@ function parseSectionHeaders(
             ),
         );
     }
-    // DT_REL Section (Optional)
-    if (dynamicEntries[dynamicTags.DT_REL].value !== null) {
+    // Relocation tables (Optional): skip missing or empty ones
+    const relocTables = [
+        ["DT_REL", "DT_RELSZ"],
+        ["DT_RELA", "DT_RELASZ"],
+        ["DT_RELR", "DT_RELRSZ"], // .relr.dyn
+        ["DT_ANDROID_RELA", "DT_ANDROID_RELASZ"], // Android packed relocations
+        ["DT_ANDROID_RELR", "DT_ANDROID_RELRSZ"],
+        ["DT_JMPREL", "DT_PLTRELSZ"], // .rela.plt / .rel.plt
+    ];
+    for (const [addrTag, sizeTag] of relocTables) {
+        const entry = dynamicEntries[dynamicTags[addrTag]];
+        const size = dynamicEntries[dynamicTags[sizeTag]].value;
+        if (entry.value === null || size === null || size.toNumber() === 0) {
+            continue;
+        }
         sections.push(
             new Section(
-                dynamicEntries[dynamicTags.DT_REL].name,
-                dynamicEntries[dynamicTags.DT_REL].value,
-                dynamicEntries[dynamicTags.DT_RELSZ].value,
-                permOf(segments, dynamicEntries[dynamicTags.DT_REL].value),
-            ),
-        );
-    }
-    // DT_RELA Section (Optional)
-    if (dynamicEntries[dynamicTags.DT_RELA].value !== null) {
-        sections.push(
-            new Section(
-                dynamicEntries[dynamicTags.DT_RELA].name,
-                dynamicEntries[dynamicTags.DT_RELA].value,
-                dynamicEntries[dynamicTags.DT_RELASZ].value,
-                permOf(segments, dynamicEntries[dynamicTags.DT_RELA].value),
-            ),
-        );
-    }
-    // DT_RELR Section (.relr.dyn) (Optional)
-    if (dynamicEntries[dynamicTags.DT_RELR].value !== null) {
-        sections.push(
-            new Section(
-                dynamicEntries[dynamicTags.DT_RELR].name,
-                dynamicEntries[dynamicTags.DT_RELR].value,
-                dynamicEntries[dynamicTags.DT_RELRSZ].value,
-                permOf(segments, dynamicEntries[dynamicTags.DT_RELR].value),
-            ),
-        );
-    }
-    // DT_ANDROID_REL Section (Android packed relocations) (Optional)
-    if (dynamicEntries[dynamicTags.DT_ANDROID_REL].value !== null) {
-        sections.push(
-            new Section(
-                dynamicEntries[dynamicTags.DT_ANDROID_REL].name,
-                dynamicEntries[dynamicTags.DT_ANDROID_REL].value,
-                dynamicEntries[dynamicTags.DT_ANDROID_RELSZ].value,
-                permOf(
-                    segments,
-                    dynamicEntries[dynamicTags.DT_ANDROID_REL].value,
-                ),
-            ),
-        );
-    }
-    // DT_ANDROID_RELA Section (Android packed relocations) (Optional)
-    if (dynamicEntries[dynamicTags.DT_ANDROID_RELA].value !== null) {
-        sections.push(
-            new Section(
-                dynamicEntries[dynamicTags.DT_ANDROID_RELA].name,
-                dynamicEntries[dynamicTags.DT_ANDROID_RELA].value,
-                dynamicEntries[dynamicTags.DT_ANDROID_RELASZ].value,
-                permOf(
-                    segments,
-                    dynamicEntries[dynamicTags.DT_ANDROID_RELA].value,
-                ),
-            ),
-        );
-    }
-    // DT_ANDROID_RELR Section (Android RELR) (Optional)
-    if (dynamicEntries[dynamicTags.DT_ANDROID_RELR].value !== null) {
-        sections.push(
-            new Section(
-                dynamicEntries[dynamicTags.DT_ANDROID_RELR].name,
-                dynamicEntries[dynamicTags.DT_ANDROID_RELR].value,
-                dynamicEntries[dynamicTags.DT_ANDROID_RELRSZ].value,
-                permOf(
-                    segments,
-                    dynamicEntries[dynamicTags.DT_ANDROID_RELR].value,
-                ),
-            ),
-        );
-    }
-    // DT_JMPREL Section (.rela.plt / .rel.plt) (Optional)
-    if (
-        dynamicEntries[dynamicTags.DT_JMPREL].value !== null &&
-        dynamicEntries[dynamicTags.DT_PLTRELSZ].value !== null
-    ) {
-        sections.push(
-            new Section(
-                dynamicEntries[dynamicTags.DT_JMPREL].name,
-                dynamicEntries[dynamicTags.DT_JMPREL].value,
-                dynamicEntries[dynamicTags.DT_PLTRELSZ].value,
-                permOf(segments, dynamicEntries[dynamicTags.DT_JMPREL].value),
+                entry.name,
+                entry.value,
+                size,
+                permOf(segments, entry.value),
             ),
         );
     }
