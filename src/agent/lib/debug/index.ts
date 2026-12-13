@@ -7,7 +7,7 @@ import {
     padPointer,
     padString,
 } from "../utils.js";
-import { currentThreadContext } from "./breakpoints.js";
+import { currentThreadContext, stoppedThreadContext } from "./breakpoints.js";
 
 const regProfileAliasForArm64 = `
 =PC pc
@@ -195,7 +195,8 @@ function _formatContext(context: CpuContext): string[] {
 export function dumpRegistersJson(args: string[]): string[] {
     return _getThreads(args[0])
         .map((thread) => {
-            const { id, state, context } = thread;
+            const { id, state } = thread;
+            const context = stoppedThreadContext(id) ?? thread.context;
             const heading = `tid ${id} ${state}`;
             const values = _formatContext(context);
             return heading + "\n" + values.join("");
@@ -210,7 +211,8 @@ function _getThreads(threadid?: string): ThreadDetails[] {
 
 // spawned processes that did not run yet have no threads
 function _threadContext(tid?: string): CpuContext | undefined {
-    return _getThreads(tid || undefined)[0]?.context;
+    const thread = _getThreads(tid || undefined)[0];
+    return thread && (stoppedThreadContext(thread.id) ?? thread.context);
 }
 
 // sorted [name, value] pairs of the general purpose registers but pc and sp
