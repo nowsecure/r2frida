@@ -23,6 +23,7 @@ type Step = { source: StoppedThread; patch: CodePatch };
 const stoppedThreads = new Map<number, StoppedThread>();
 let currentStop: StoppedThread | null = null;
 let step: Step | null = null;
+let closing: { restored: Set<string>; resolve: () => void } | null = null;
 export let currentThreadContext: CpuContext | null = null;
 
 function _refreshCurrentStop(): void {
@@ -77,9 +78,20 @@ initExceptionHandler();
 
 export function initExceptionHandler(): void {
     Process.setExceptionHandler(({ address, context, type }) => {
+        const trap = type === "breakpoint" || type === "single-step";
+        if (closing) {
+            if (!trap) {
+                return false;
+            }
+            // A thread may have hit a trap before we restored the code.
+            const pc = _isX86() && type === "breakpoint" ? address.sub(1) : address;
+            if (closing.restored.has(pc.toString())) {
+                context.pc = pc;
+                return true;
+            }
+        }
         if (
-            step?.patch._applied && step.patch.address.equals(address) &&
-            (type === "breakpoint" || type === "single-step")
+            !closing && step?.patch._applied && step.patch.address.equals(address) && trap
         ) {
             const bp = step.source.breakpoint;
             step.patch.disable();
@@ -130,6 +142,10 @@ export function initExceptionHandler(): void {
             reportException(type, address);
             return false;
         }
+        if (closing) {
+            return bp.kind !== "sw" && bp.enabled && !bp.applied &&
+                bp.appliesToThread(Process.getCurrentThreadId());
+        }
         let hasBreakpointHit: boolean;
         if (bp.kind === "sw") {
             hasBreakpointHit = bp.patches.findIndex((p) =>
@@ -137,8 +153,7 @@ export function initExceptionHandler(): void {
             ) === 0;
         } else {
             hasBreakpointHit =
-                bp.appliesToThread(Process.getCurrentThreadId()) &&
-                ["breakpoint", "single-step"].includes(type);
+                trap && bp.appliesToThread(Process.getCurrentThreadId());
         }
         if (hasBreakpointHit) {
             const stanza = _breakpointHitStanza(
@@ -193,7 +208,7 @@ function _waitForResume(
         if (!resume) {
             continue;
         }
-        if (step?.source === stop) {
+        if (!closing && step?.source === stop) {
             try {
                 step.patch.enable();
                 if (bp && breakpoints.get(bp.address.toString()) === bp) {
@@ -222,10 +237,13 @@ function _waitForResume(
     }
     stoppedThreads.delete(stanza.threadId);
     _refreshCurrentStop();
+    if (closing && stoppedThreads.size === 0) {
+        closing.resolve();
+    }
     if (config.getBoolean("hook.verbose")) {
         console.log("Continue thread(s).");
     }
-    return stepping;
+    return stepping || closing !== null;
 }
 
 // === command surface ========================================================
@@ -301,6 +319,37 @@ export function watchpointUnsetAll(_: string[]): void {
     for (const wp of _unique(_isWatchpoint)) {
         _breakpointRemove(wp);
     }
+}
+
+export function clearBreakpoints(): void {
+    try {
+        if (step) {
+            step.patch.disable();
+            step = null;
+        }
+    } catch (error) {
+        console.error(`Could not clear step breakpoint: ${error}`);
+    }
+    try {
+        // Keep the entries for any hardware trap already in flight.
+        _tryEach(_unique((bp) => bp.kind === "sw" || bp.applied), (bp) => bp.unsetBreakpoint());
+    } catch (error) {
+        console.error(`Could not clear breakpoints: ${error}`);
+    }
+}
+
+export function prepareClose(): Promise<void> {
+    return new Promise<void>((resolve) => {
+        closing = { restored: new Set(), resolve };
+        clearBreakpoints();
+        if (stoppedThreads.size === 0) {
+            resolve();
+        }
+        // Use the normal per-thread resume messages, then reply from the last stop.
+        for (const threadId of stoppedThreads.keys()) {
+            send({ name: "breakpoint-event", stanza: { threadId, continue: true } });
+        }
+    });
 }
 
 export function breakpointJson(): string {
@@ -753,18 +802,31 @@ function _unique(predicate: (bp: Breakpoint) => boolean): Breakpoint[] {
 }
 
 function _breakpointRemove(bp: Breakpoint): void {
+    if (bp.kind === "sw" || bp.applied) {
+        bp.unsetBreakpoint();
+    }
     if (bp.kind === "sw") {
         for (const p of bp.patches) {
-            p.disable();
             breakpoints.delete(p.address.toString());
         }
         return;
     }
-    if (bp.applied) {
-        bp.unsetBreakpoint();
-    }
     breakpoints.delete(bp.address.toString());
     _freeHwId(bp.id);
+}
+
+function _tryEach<T>(items: Iterable<T>, fn: (item: T) => void): void {
+    const errors: unknown[] = [];
+    for (const item of items) {
+        try {
+            fn(item);
+        } catch (error) {
+            errors.push(error);
+        }
+    }
+    if (errors.length > 0) {
+        throw new Error(errors.join("; "));
+    }
 }
 
 /**
@@ -806,6 +868,7 @@ export class CodePatch {
     disable() {
         if (this._applied) {
             this.toggle();
+            closing?.restored.add(this.address.toString());
         }
     }
 
@@ -905,18 +968,22 @@ class Breakpoint {
 
     unsetBreakpoint(): void {
         if (this.kind === "sw") {
-            for (const p of this.patches) {
-                p.disable();
-            }
+            _tryEach(this.patches, (p) => p.disable());
             return;
         }
-        for (const t of this.threads) {
-            if (this.kind === "wp") {
-                t.unsetHardwareWatchpoint(this.id);
-            } else {
-                t.unsetHardwareBreakpoint(this.id);
+        _tryEach(this.threads, (t) => {
+            try {
+                if (this.kind === "wp") {
+                    t.unsetHardwareWatchpoint(this.id);
+                } else {
+                    t.unsetHardwareBreakpoint(this.id);
+                }
+            } catch (error) {
+                if (Process.findThreadById(t.id) !== null) {
+                    throw error;
+                }
             }
-        }
+        });
         this.applied = false;
     }
 
@@ -943,7 +1010,7 @@ class Breakpoint {
         // faulting instruction first; bail if the bp was removed meanwhile so a
         // freed register id is never reprogrammed.
         setTimeout(() => {
-            if (breakpoints.get(this.address.toString()) !== this) {
+            if (closing || breakpoints.get(this.address.toString()) !== this) {
                 return;
             }
             if (this.applied) {

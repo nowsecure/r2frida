@@ -666,6 +666,7 @@ if (Process.platform === "darwin") {
 const requestHandlers = {
     safeio: () => {
         config.set("io.safe", true);
+        return [{ breakpointCleanup: true }, null];
     },
     unsafeio: () => {
         config.set("io.safe", false);
@@ -675,6 +676,10 @@ const requestHandlers = {
     state: state,
     perform: perform,
     evaluate: evaluate,
+    "prepare-close": async (): Promise<RequestReply> => {
+        await breakpoints.prepareClose();
+        return [{}, null];
+    },
 };
 
 type RequestReply = [any, any];
@@ -851,13 +856,7 @@ function evaluate(params: any): Promise<any> {
     });
 }
 
-Script.bindWeak(globalThis, () => {
-    try {
-        breakpoints.breakpointUnsetAll([]);
-        breakpoints.watchpointUnsetAll([]);
-    } catch (e) {
-    }
-});
+Script.bindWeak(globalThis, breakpoints.clearBreakpoints);
 
 Script.setGlobalAccessHandler({
     enumerate() {
