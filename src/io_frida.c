@@ -56,6 +56,7 @@ static void log_frida_error(FridaDevice *device, const GError *error);
 static JsonBuilder *build_request(const char *type);
 static void add_offset_parameter(JsonBuilder *builder, ut64 off);
 static JsonObject *perform_request(RIOFrida *rf, JsonBuilder *builder, GBytes *data, GBytes **bytes);
+static JsonObject *perform_request_until(RIOFrida *rf, JsonBuilder *builder, GBytes *data, GBytes **bytes, gint64 deadline);
 static RFPendingCmd *pending_cmd_create(JsonObject *cmd_json);
 static void pending_cmd_free(RFPendingCmd *pending_cmd);
 static void perform_request_unlocked(RIOFrida *rf, JsonBuilder *builder, GBytes *data, GBytes **bytes);
@@ -354,6 +355,9 @@ static bool request_safe_io(RIOFrida *rf, bool doset) {
 	if (!result) {
 		return false;
 	}
+	if (doset) {
+		rf->can_clear_breakpoints = json_object_get_boolean_member_with_default (result, "breakpointCleanup", false);
+	}
 	json_object_unref (result);
 	return true;
 }
@@ -498,13 +502,29 @@ static bool __close(RIODesc *fd) {
 	}
 	R_LOG_DEBUG ("close");
 	RIOFrida *rf = fd->data;
+	bool cleared = false;
+	if (rf->can_clear_breakpoints && !rf->detached) {
+		const gint64 deadline = g_get_monotonic_time () + 5 * G_TIME_SPAN_SECOND;
+		JsonObject *reply = perform_request_until (rf, build_request ("prepare-close"), NULL, NULL, deadline);
+		if (reply) {
+			cleared = true;
+			json_object_unref (reply);
+		} else if (!rf->detached) {
+			R_LOG_WARN ("No breakpoint cleanup acknowledgement from the agent");
+		}
+	}
 	r2frida_config_fini (rf);
 	g_mutex_lock (&rf->lock);
+	if (cleared) {
+		// The agent has already released every parked exception handler.
+		rf->suspended2 = false;
+	}
+	const bool need_resume = !rf->detached && (rf->suspended || rf->suspended2);
 	rf->detached = true;
 	g_cond_signal (&rf->cond);
 	g_mutex_unlock (&rf->lock);
 	// resume outside the lock to avoid blocking under it
-	if (rf->suspended || rf->suspended2) {
+	if (need_resume) {
 		resume (rf);
 	}
 	r_io_frida_free (fd->data);
@@ -1674,6 +1694,10 @@ static void add_offset_parameter(JsonBuilder *builder, ut64 off) {
 }
 
 static JsonObject *perform_request(RIOFrida *rf, JsonBuilder *builder, GBytes *data, GBytes **bytes) {
+	return perform_request_until (rf, builder, data, bytes, 0);
+}
+
+static JsonObject *perform_request_until(RIOFrida *rf, JsonBuilder *builder, GBytes *data, GBytes **bytes, gint64 deadline) {
 	JsonObject *reply_stanza = NULL;
 	GBytes *reply_bytes = NULL;
 
@@ -1692,13 +1716,19 @@ static JsonObject *perform_request(RIOFrida *rf, JsonBuilder *builder, GBytes *d
 
 	g_mutex_lock (&rf->lock);
 
-	exec_pending_cmd_if_needed (rf);
-	drain_cmdqueue_if_needed (rf);
-
-	while (!rf->detached && !rf->received_reply) {
-		g_cond_wait (&rf->cond, &rf->lock);
-		exec_pending_cmd_if_needed (rf);
-		drain_cmdqueue_if_needed (rf);
+	if (deadline) {
+		// A queued breakpoint command may re-enter the plugin during close.
+		while (!rf->detached && !rf->received_reply && g_cond_wait_until (&rf->cond, &rf->lock, deadline)) {
+		}
+	} else {
+		while (true) {
+			exec_pending_cmd_if_needed (rf);
+			drain_cmdqueue_if_needed (rf);
+			if (rf->detached || rf->received_reply) {
+				break;
+			}
+			g_cond_wait (&rf->cond, &rf->lock);
+		}
 	}
 
 	if (rf->received_reply) {
