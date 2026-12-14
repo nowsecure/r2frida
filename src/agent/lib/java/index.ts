@@ -108,11 +108,9 @@ export function listJavaClassesJson(
                 const klass: Java.Wrapper = handle.class;
                 try {
                     if (classMethodsOnly) {
-                        klass.getMethods()
-                            .filter((x: any) =>
-                                x.toString().indexOf(arg) !== -1
-                            )
+                        klass.getDeclaredMethods()
                             .map((_: any) => res.push(_.toString()));
+                        return;
                     } else {
                         klass.getMethods()
                             .map((_: any) => res.push(_.toString()));
