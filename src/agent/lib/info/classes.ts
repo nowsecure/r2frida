@@ -2,6 +2,7 @@ import { ObjCAvailable } from "../darwin/index.js";
 import {
     JavaAvailable,
     javaPerform,
+    javaUse,
     listJavaClassesJson,
 } from "../java/index.js";
 import { getPackageName } from "../java/android.js";
@@ -94,7 +95,7 @@ export function listClassesNatives(args: string[]) {
                 continue;
             }
             try {
-                const handle: any = Java.use(kn);
+                const handle: any = javaUse(kn);
                 const klass = handle.class;
                 const klassNatives = klass.getDeclaredMethods().map((_: any) =>
                     _.toString()
