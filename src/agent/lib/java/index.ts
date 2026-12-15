@@ -112,13 +112,13 @@ export function listJavaClassesJson(
                             .map((_: any) => res.push(_.toString()));
                         return;
                     } else {
-                        klass.getMethods()
+                        klass.getDeclaredMethods()
                             .map((_: any) => res.push(_.toString()));
                     }
-                    klass.getFields()
+                    klass.getDeclaredFields()
                         .map((_: any) => res.push(_.toString()));
                     try {
-                        klass.getConstructors()
+                        klass.getDeclaredConstructors()
                             .map((_: any) => res.push(_.toString()));
                     } catch (ignore: unknown) {
                     }
