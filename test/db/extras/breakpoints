@@ -170,6 +170,7 @@ NAME=db takes an export of a library outside the global scope
 FILE=frida://0
 TIMEOUT=30
 CMDS=<<EOF
+:e dbg.hwbp=false
 :dl libz.so.1~?
 :db zlibVersion
 :db- zlibVersion
