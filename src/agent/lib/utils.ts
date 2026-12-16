@@ -13,7 +13,7 @@ export function symbolsFlagspace(flags: string[]): string {
     return flags.length === 0 ? "" : ["fs+symbols", ...flags, "fs-"].join("\n");
 }
 
-const flagSpecialChars = /[\^/\\`+\-${}~|*,;:"'#@&<> ()[\]!?%]/g;
+const flagSpecialChars = /[\^=/\\`+\-${}~|*,;:"'#@&<> ()[\]!?%]/g;
 // eslint-disable-next-line no-control-regex
 const flagControlChars = /[\x00-\x1F\x7F]/g;
 
