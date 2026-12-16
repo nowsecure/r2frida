@@ -5,6 +5,19 @@ import Java from "frida-java-bridge";
 export const JavaAvailable = Java && Java.available;
 
 export function javaUse(name: string): Java.Wrapper | null {
+    const loaderNames = config.getString("java.loader").split(",").filter((s) => s);
+    if (loaderNames.length > 0) {
+        const loaders = Java.enumerateClassLoadersSync();
+        for (const loaderName of loaderNames) {
+            for (const l of loaders.filter((l) => l.toString().includes(loaderName))) {
+                try {
+                    return Java.ClassFactory.get(l).use(name);
+                } catch (e) {
+                }
+            }
+        }
+        return null;
+    }
     try {
         return Java.use(name);
     } catch (err) {
