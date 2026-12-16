@@ -155,11 +155,10 @@ function _resolveSyscallNumber(name: string): number | string {
 
 export function listThreads(): string {
     return Process.enumerateThreads().map((thread) => {
-        const threadName = thread.name ?? _getThreadName(thread.id);
         const threadEntrypoint = thread.entrypoint
             ? thread.entrypoint.routine.toString()
             : "";
-        return [padString("" + thread.id, 5), threadEntrypoint, threadName]
+        return [padString("" + thread.id, 5), threadEntrypoint, thread.name]
             .join(" ");
     }).join("\n") + "\n";
 }
@@ -403,34 +402,6 @@ export function nameFromAddress(address: NativePointer): string | null {
         }
     }
     return address.toString();
-}
-
-function _getThreadName(tid: number): string {
-    let canGetThreadName = false;
-    let pthreadGetnameNp: any | null = null;
-    let pthreadFromMachThreadNp: any | null = null;
-    try {
-        const addr = getGlobalExportByName("pthread_getname_np");
-        const addr2 = getGlobalExportByName("pthread_from_mach_thread_np");
-        pthreadGetnameNp = new NativeFunction(addr, "int", [
-            "pointer",
-            "pointer",
-            "int",
-        ]);
-        pthreadFromMachThreadNp = new NativeFunction(addr2, "pointer", [
-            "uint",
-        ]);
-        canGetThreadName = true;
-    } catch (e) {
-        // do nothing
-    }
-    if (!canGetThreadName) {
-        return "";
-    }
-    const buffer = Memory.alloc(4096);
-    const p = pthreadFromMachThreadNp(tid);
-    pthreadGetnameNp(p, buffer, 4096);
-    return buffer.readCString() || "";
 }
 
 function _compareRegisterNames(lhs: any, rhs: any): number {
