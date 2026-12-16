@@ -20,6 +20,7 @@ function getFirstReadableRange() {
 
 const config: any[string] = {
     "java.wait": false,
+    "java.loader": "",
     "want.swift": false,
     "io.safe": false,
     "io.volatile": haveVolatileApi(),
@@ -53,6 +54,7 @@ const config: any[string] = {
 const configHelp: any[string] = {
     "want.swift": _configHelpWantSwift,
     "java.wait": _configHelpJavaWait,
+    "java.loader": _configHelpJavaLoader,
     "io.safe": _configHelpIoSafe,
     "io.volatile": _configHelpIoVolatile,
     "search.bigendian": _configHelpSearchEndian,
@@ -81,6 +83,7 @@ const configHelp: any[string] = {
 const configValidator: any[string] = {
     "want.swift": _configValidateBoolean,
     "java.wait": _configValidateBoolean,
+    "java.loader": _configValidateString,
     "io.safe": _configValidateBoolean,
     "io.volatile": _configValidateBoolean,
     "search.bigendian": _configValidateBoolean,
@@ -118,6 +121,13 @@ function _configHelpIoSafe() {
 
 function _configHelpJavaWait() {
     return "Wait for Java classloader to be ready (boolean)";
+}
+
+function _configHelpJavaLoader() {
+    return `Comma-separated list of class loaders to search, in order (see :icL)
+''                       try all loaders (default)
+PathClassLoader          loaders whose :icL entry contains this text
+InMemoryDex,PathClass    try the in-memory loader first, then the path ones`;
 }
 
 function _configHelpSearchEndian() {
