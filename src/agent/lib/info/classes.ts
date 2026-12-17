@@ -53,7 +53,7 @@ export function listClassesLoaders(args: string[]) {
         const c = Java.enumerateClassLoadersSync();
         for (const cl in c) {
             const cs = s2o(c[cl].toString());
-            res += cs;
+            res += cs.trimEnd() + "\n";
         }
     });
     return res;
