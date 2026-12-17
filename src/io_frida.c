@@ -496,12 +496,7 @@ static bool user_wants_safe_io(FridaDevice *device) {
 	return r_sys_getenv_asbool ("R2FRIDA_SAFE_IO") || SAFE_IO_required;
 }
 
-static bool __close(RIODesc *fd) {
-	if (!fd || !fd->data) {
-		return false;
-	}
-	R_LOG_DEBUG ("close");
-	RIOFrida *rf = fd->data;
+static void prepare_close(RIOFrida *rf) {
 	bool cleared = false;
 	if (rf->can_clear_breakpoints && !rf->detached) {
 		const gint64 deadline = g_get_monotonic_time () + 5 * G_TIME_SPAN_SECOND;
@@ -513,7 +508,6 @@ static bool __close(RIODesc *fd) {
 			R_LOG_WARN ("No breakpoint cleanup acknowledgement from the agent");
 		}
 	}
-	r2frida_config_fini (rf);
 	g_mutex_lock (&rf->lock);
 	if (cleared) {
 		// The agent has already released every parked exception handler.
@@ -527,6 +521,45 @@ static bool __close(RIODesc *fd) {
 	if (need_resume) {
 		resume (rf);
 	}
+}
+
+// EOF can take radare2's fast exit path without closing its descriptors.
+// Track live sessions only. The core and its config may already be gone at exit.
+static GMutex sessions_lock;
+static GSList *open_sessions;
+
+static void prepare_exit(void) {
+	g_mutex_lock (&sessions_lock);
+	for (GSList *it = open_sessions; it; it = it->next) {
+		prepare_close (it->data);
+	}
+	g_mutex_unlock (&sessions_lock);
+}
+
+static void track_session(RIOFrida *rf) {
+	static bool registered = false;
+	g_mutex_lock (&sessions_lock);
+	if (!registered) {
+		registered = atexit (prepare_exit) == 0;
+		if (!registered) {
+			R_LOG_WARN ("Cannot register Frida session cleanup at exit");
+		}
+	}
+	open_sessions = g_slist_prepend (open_sessions, rf);
+	g_mutex_unlock (&sessions_lock);
+}
+
+static bool __close(RIODesc *fd) {
+	if (!fd || !fd->data) {
+		return false;
+	}
+	R_LOG_DEBUG ("close");
+	RIOFrida *rf = fd->data;
+	g_mutex_lock (&sessions_lock);
+	open_sessions = g_slist_remove (open_sessions, rf);
+	g_mutex_unlock (&sessions_lock);
+	prepare_close (rf);
+	r2frida_config_fini (rf);
 	r_io_frida_free (fd->data);
 	fd->data = NULL;
 	return true;
@@ -1171,6 +1204,10 @@ static RIODesc *__open(RIO *io, const char *pathname, int rw, int mode) {
 	request_safe_io (rf, true);
 
 	RIODesc *fd = r_io_desc_new (io, &r_io_plugin_frida, pathname, R_PERM_RWX, mode, rf);
+	if (!fd) {
+		goto failure;
+	}
+	track_session (rf);
 	if (lo->run) {
 		resume (rf);
 	}
