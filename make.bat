@@ -85,10 +85,12 @@ REM ) else (
 REM 	echo node_modules already exists, skipping npm install.
 REM )
 
+echo Installing agent dependencies...
+src\r2frida-compile.exe -i || exit /b 1
+
 echo Building the agent with r2frida-compile...
 REM echo "powershell -command src/r2frida-compile.exe -Sc -o src/_agent.txt src/agent/index.ts"
 echo src\r2frida-compile.exe -Sc -H src\_agent.h -o src\_agent.txt src\agent\index.ts
-src\r2frida-compile.exe -i
 src\r2frida-compile.exe -Sc -H src\_agent.h -o src\_agent.txt src\agent\index.ts
 if not %ERRORLEVEL%==0 (
 	echo COMPILE ERROR
