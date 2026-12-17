@@ -9,11 +9,11 @@ bits                64
 EOF
 RUN
 
-NAME=libraries
+NAME=il lists the library providing getpid
 FILE=frida://0
 TIMEOUT=30
 CMDS=<<EOF
-:il~radare?
+:il~?`:eval Process.getModuleByAddress(Module.getGlobalExportByName("getpid")).name`
 EOF
 EXPECT=<<EOF
 1
