@@ -92,10 +92,10 @@ FILE=frida://0
 TIMEOUT=30
 CMDS=<<EOF
 :eval globalThis.wpAddr=Memory.alloc(8),globalThis.wpArmed=false,globalThis.wpThreads=[{id:1,setHardwareWatchpoint(){},unsetHardwareWatchpoint(){throw new Error("thread exited")}},{id:2,setHardwareWatchpoint(){wpArmed=true},unsetHardwareWatchpoint(){wpArmed=false}}],""
-:eval Process.enumerateThreads=()=>wpThreads.slice(),Process.findThreadById=id=>wpThreads.find(t=>t.id===id)??null,""
+':eval Process.enumerateThreads=()=>wpThreads.slice(),Process.findThreadById=id=>wpThreads.find(t=>t.id===id)??null,""
 :eval r2frida.cmd("dbw "+wpAddr+" 1 rw").endsWith(" set")
 :eval wpThreads.shift(),wpArmed
-:eval r2frida.cmd("dbw- "+wpAddr).endsWith(" unset") && !wpArmed
+':eval r2frida.cmd("dbw- "+wpAddr).endsWith(" unset") && !wpArmed
 :dbwj
 EOF
 EXPECT=<<EOF
@@ -202,25 +202,27 @@ EOF
 RUN
 
 # The function writes 7 after resuming from the trap at its entry point.
+# Shadow the read-only patchCode method to detect a pending step on close.
 NAME=close restores the code before resuming a parked thread
 FILE=frida://0
 TIMEOUT=30
 CMDS=<<EOF
 :e dbg.hwbp=false
-:eval globalThis.closeSupported=["x64","arm64"].includes(Process.arch) && ["linux","darwin"].includes(Process.platform),globalThis.closeTest=fn=>closeSupported?fn():true,globalThis.closeMarker=new NativeFunction(Module.getGlobalExportByName("malloc"),"pointer",["ulong"])(16),closeMarker.writeU64(closeSupported?0:7),closeMarker.add(8).writeU64(0),""
+':eval globalThis.closeSupported=["x64","arm64"].includes(Process.arch) && ["linux","darwin"].includes(Process.platform),globalThis.closeTest=fn=>closeSupported?fn():true,globalThis.closeMarker=new NativeFunction(Module.getGlobalExportByName("malloc"),"pointer",["ulong"])(16),closeMarker.writeU64(closeSupported?0:7),closeMarker.add(8).writeU64(0),""
 f close.marker=`:eval closeMarker.toString()`
-:eval closeTest(()=>(globalThis.closeCode=new NativeFunction(Module.getGlobalExportByName("mmap"),"pointer",["pointer","ulong","int","int","int","int64"])(ptr(0),Process.pageSize,3,Process.platform==="darwin"?0x1002:0x22,-1,0),closeCode.writeByteArray(Process.arch==="arm64"?Array.from(new Uint8Array(new Uint32Array([0xd28000e0,0xf9000020,0xd65f03c0]).buffer)):[0xc6,0x06,0x07,0xc3]),Memory.protect(closeCode,Process.pageSize,"r-x"),globalThis.closeFunction=new NativeFunction(closeCode,"void",["int","pointer"],{exceptions:"propagate"}),r2frida.cmd("db "+closeCode).endsWith(" set")))
-:eval closeTest(()=>setTimeout(()=>closeFunction(0,closeMarker),20)),""
+':eval closeTest(()=>(globalThis.closeCode=new NativeFunction(Module.getGlobalExportByName("mmap"),"pointer",["pointer","ulong","int","int","int","int64"])(ptr(0),Process.pageSize,3,Process.platform==="darwin"?0x1002:0x22,-1,0),closeCode.writeByteArray(Process.arch==="arm64"?Array.from(new Uint8Array(new Uint32Array([0xd28000e0,0xf9000020,0xd65f03c0]).buffer)):[0xc6,0x06,0x07,0xc3]),Memory.protect(closeCode,Process.pageSize,"r-x"),globalThis.closeFunction=new NativeFunction(closeCode,"void",["int","pointer"],{exceptions:"propagate"}),r2frida.cmd("db "+closeCode).endsWith(" set")))
+':eval closeTest(()=>setTimeout(()=>closeFunction(0,closeMarker),20)),""
 sleep 0.3
-:eval closeTest(()=>closeMarker.readU8()===0 && (Process.arch!=="arm64" || r2frida.cmd("ds").startsWith("Step to ")))
-:eval closeTest(()=>(globalThis.closePatch=Memory.patchCode,Memory.patchCode=(address,size,apply)=>{if(address.equals(closeCode.add(4)))closeMarker.add(8).writeU64(1);return closePatch(address,size,apply)})),""
-o-.
+':eval closeTest(()=>closeMarker.readU8()===0 && (Process.arch!=="arm64" || r2frida.cmd("ds").startsWith("Step to ")))
+':eval closeTest(()=>{const original=Memory;globalThis.Memory=Object.create(original,{patchCode:{value(address,size,apply){if(address.equals(closeCode.add(4)))closeMarker.add(8).writeU64(1);return original.patchCode(address,size,apply)}}});return Memory.patchCode!==original.patchCode})
+o-`oqq`
 o~?frida://
 sleep 0.3
 o frida://0
 p8 16 @ close.marker
 EOF
 EXPECT=<<EOF
+true
 true
 true
 0
