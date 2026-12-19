@@ -26,6 +26,10 @@ let step: Step | null = null;
 let closing: { restored: Set<string>; resolve: () => void } | null = null;
 export let currentThreadContext: CpuContext | null = null;
 
+export function stoppedThreadContext(tid: number): CpuContext | undefined {
+    return stoppedThreads.get(tid)?.context;
+}
+
 function _refreshCurrentStop(): void {
     currentStop = null;
     for (const stop of stoppedThreads.values()) {
