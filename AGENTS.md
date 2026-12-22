@@ -60,4 +60,4 @@ RUN
 - Plugin API: `src/agent/plugin.ts`
 - R2 bridge: `src/agent/r2pipe-frida.ts`
 - Agent libraries: `src/agent/lib/debug/`, `src/agent/lib/info/`, `src/agent/lib/java/`, `src/agent/lib/darwin/`
-- Other agent helpers: `src/agent/lib/search.ts`, `src/agent/lib/trace.ts`, `src/agent/lib/fs.ts`, `src/agent/lib/sys.ts`, `src/agent/lib/utils.ts`, `src/agent/lib/anal.ts`, `src/agent/lib/disasm.ts`
+- Other agent helpers: `src/agent/lib/search.ts`, `src/agent/lib/debug/trace.ts`, `src/agent/lib/fs.ts`, `src/agent/lib/sys.ts`, `src/agent/lib/utils.ts`, `src/agent/lib/anal.ts`, `src/agent/lib/disasm.ts`
