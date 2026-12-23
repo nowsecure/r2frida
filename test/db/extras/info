@@ -120,3 +120,61 @@ s r2f_missing_symbol
 1
 EOF
 RUN
+
+NAME=iS outside of any module
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+s 0
+:iS
+EOF
+EXPECT=
+REGEXP_ERR=ERROR: error: Cannot find base address
+RUN
+
+NAME=iS. outside of any module
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+s 0
+:iS.
+EOF
+EXPECT=
+REGEXP_ERR=ERROR: error: Cannot find base address
+RUN
+
+NAME=iSS. outside of any module
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+s 0
+:iSS.
+EOF
+EXPECT=
+REGEXP_ERR=ERROR: error: Cannot find base address
+RUN
+
+NAME=ih outside of any module
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+s 0
+:ih
+EOF
+EXPECT=
+REGEXP_ERR=ERROR: error: Cannot find base address
+RUN
+
+NAME=iS and iSS. use the module at the current offset
+FILE=frida://0
+TIMEOUT=30
+CMDS=<<EOF
+s `:isa getpid`
+:iS~?DYNAMIC
+:iSS.~?PT_LOAD
+EOF
+EXPECT=<<EOF
+1
+1
+EOF
+RUN

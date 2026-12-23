@@ -205,13 +205,20 @@ export function listEntrypointJson(args?: string[]): any[] {
     return res;
 }
 
-export function listHeadersJson(args: string[]): any {
+function currentModuleBase(): NativePointer {
     const here = ptr(r2frida.offset);
-    const baseAddr = Process.enumerateModules()
-        .filter((m) =>
+    const module = Process.enumerateModules()
+        .find((m) =>
             here.compare(m.base) >= 0 && here.compare(m.base.add(m.size)) < 0
-        )
-        .map((m) => m.base)[0];
+        );
+    if (module === undefined) {
+        throw new Error("Cannot find base address");
+    }
+    return module.base;
+}
+
+export function listHeadersJson(args: string[]): any {
+    const baseAddr = currentModuleBase();
     if (Process.platform === "darwin") {
         return parseMachoHeader(baseAddr);
     }
@@ -551,11 +558,7 @@ export function listSegmentsHere() {
         "――――――――――――――――――――――――――――――――――――――――――――――\n",
     );
     const here = ptr(r2frida.offset);
-    const moduleAddr = Process.enumerateModules()
-        .filter((m) =>
-            here.compare(m.base) >= 0 && here.compare(m.base.add(m.size)) < 0
-        )
-        .map((m) => m.base);
+    const moduleAddr = currentModuleBase();
     const segment = belongsTo(listSegmentsJson([moduleAddr.toString()]), here);
     return headers.concat(
         segment
@@ -610,18 +613,7 @@ export function listSegmentsJson(args: string[]) {
         if (args.length === 1) {
             baseAddr = ptr(args[0]);
         } else {
-            const here = ptr(r2frida.offset);
-            const bases = Process.enumerateModules()
-                .filter((m) =>
-                    here.compare(m.base) >= 0 &&
-                    here.compare(m.base.add(m.size)) < 0
-                )
-                .map((m) => m.base);
-            if (bases.length > 0) {
-                baseAddr = bases[0];
-            } else {
-                throw new Error("Cannot find base address");
-            }
+            baseAddr = currentModuleBase();
         }
         return listElfSegments(baseAddr);
     }
@@ -633,11 +625,7 @@ export function listSectionsHere(): string {
         "――――――――――――――――――――――――――――――――――――――――――――――\n",
     );
     const here = ptr(r2frida.offset);
-    const moduleAddr = Process.enumerateModules()
-        .filter((m) =>
-            here.compare(m.base) >= 0 && here.compare(m.base.add(m.size)) < 0
-        )
-        .map((m) => m.base);
+    const moduleAddr = currentModuleBase();
     const section = belongsTo(listSectionsJson([moduleAddr.toString()]), here);
     return headers.concat(
         section
@@ -686,13 +674,7 @@ export function listSectionsJson(args: string[]): any {
         if (args.length === 1) {
             baseAddr = ptr(args[0]);
         } else {
-            const here = ptr(r2frida.offset);
-            baseAddr = Process.enumerateModules()
-                .filter((m) =>
-                    here.compare(m.base) >= 0 &&
-                    here.compare(m.base.add(m.size)) < 0
-                )
-                .map((m) => m.base)[0];
+            baseAddr = currentModuleBase();
         }
         return listElfSections(baseAddr);
     }
